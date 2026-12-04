@@ -1,4 +1,5 @@
 using BlazorXe_Xemay.Features.TaiKhoan;
+using BlazorXe_Xemay.Features.XeMay;
 using BlazorXe_Xemay.Features.XeMay.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -15,8 +16,8 @@ public static class KhoiTaoDuLieu
             ["HON-VAR160"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Vario_160_2023.png/960px-Vario_160_2023.png",
             ["HON-LEAD125"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/2026_Honda_Lead_125_ABS.jpg/960px-2026_Honda_Lead_125_ABS.jpg",
             ["HON-FUT125"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Future_125_FI.jpg/960px-Future_125_FI.jpg",
-            ["HON-CBR150"] = "https://cdn.honda.com.vn/motorbikes/October2024/eZBStod5l7EoGjGslDKa.png",
-            ["HON-CBR650"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/2023_Honda_CBR650R_Standard.jpg/960px-2023_Honda_CBR650R_Standard.jpg",
+            ["HON-CBR150"] = "https://xedoisong.vn/uploads/20221030/xedoisong_honda_cbr_150r_ra_mat_viet_nam_2_lsdz.jpg",
+            ["HON-CBR650"] = "/images/motorcycles/honda-cbr650r.webp",
             ["HON-CUB125"] = "https://cdn.honda.com.vn/motorbikes/September2026/uWAHDZTCHaGc3zCAvAvR.png",
             ["YAM-GRAND"] = "https://yamaha-motor.com.vn/wp/wp-content/uploads/2025/12/Grande_Limited_Bac-Nham_G4-1-1024x860.png",
             ["YAM-JANUS"] = "https://yamaha-motor.com.vn/wp/wp-content/uploads/2024/10/Ja-Limited-2024-Mat-Cyan-004-1024x860.png",
@@ -27,8 +28,73 @@ public static class KhoiTaoDuLieu
             ["SUZ-BURGMAN"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/2024_Suzuki_Burgman_Street_125_GL.jpg/960px-2024_Suzuki_Burgman_Street_125_GL.jpg",
             ["SUZ-SATRIA"] = "https://d2i5n8imv7zpm3.cloudfront.net/models/XE619/FU150RF/colors/Std-Red1_1783062779290.png",
             ["PIA-LIBERTY"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Piaggio_Liberty_125_in_Salerno.jpg/960px-Piaggio_Liberty_125_in_Salerno.jpg",
-            ["VES-PRIM125"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Piaggio_Vespa_Primavera_125.jpg/500px-Piaggio_Vespa_Primavera_125.jpg"
+            ["VES-PRIM125"] = "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Piaggio_Vespa_Primavera_125.jpg/500px-Piaggio_Vespa_Primavera_125.jpg",
+            ["HON-VISION"] = "https://cdn.honda.com.vn/motorbike-strong-points/December2025/NpvIVInE4SINEoGsD5in.png",
+            ["HON-AB160"] = "https://cdn.honda.com.vn/motorbikes/March2026/Aq4MoxZd3Rh7upxkKpua.jpg",
+            ["HON-WINX"] = "/images/motorcycles/honda-winner-x.jpg",
+            ["SUZ-RAIDER"] = "https://img.tinxe.vn/resize/1000x-/2021/08/01/XForF7yt/suzuki-raider-r150-2021-3-05e2.jpg",
+            ["VES-SPRINT150"] = "https://www.vespapiaggioofficial.com/wp-content/uploads/2025/09/Sprint.webp",
+            ["PIA-MEDLEY"] = "https://piaggio.co.id/assets/uploads/product_pngs-images-2-1.png",
+            ["KAW-NIN-400"] = "https://photos.worldsbk.com/2017/11/07/hi_18ex400g_242gn2drf3cg_a_001_full.jpg",
+            ["YAM-MT-03"] = "https://cdn2.yamaha-motor.eu/prod/product-assets/2024/MT320/2024-Yamaha-MT320-EU-Midnight_Black-Studio-001-03.jpg",
+            ["HON-CB-500"] = "https://hondahungphat.com.vn/public/upload/sanpham/CB500F-2022/2022.png",
+            ["DUC-MON-937"] = "https://www.checkraka.com/uploaded/gallery/d2/d2d6c87ea50b0220990991e1a0986948.png",
+            ["HON-CBR-650"] = "/images/motorcycles/honda-cbr650r.webp",
+            ["KAW-Z-650"] = "https://storage.kawasaki.eu/public/kawasaki.eu/en-EU/model/23MY_Z650_BK1_STU__1_.jpg",
+            ["HON-WAVE-110"] = "https://cms-i.autodaily.vn/du-lieu/2020/12/21/honda-06.png",
+            ["HON-VIS-110"] = "https://cdn.honda.com.vn/motorbike-strong-points/December2025/NpvIVInE4SINEoGsD5in.png",
+            ["HON-SH-160"] = "https://cdn-i2.congthuong.vn/stores/news_dataimages/2023/082023/25/16/sh160i-premium-v05-r368-do-den-2500x166820230825165925.jpg?rt=20230825165955",
+            ["YAM-EXC-155"] = "https://yamaha-motor.com.vn/wp/wp-content/uploads/2025/04/Exciter-155VVA-STD-Red-004-1024x768.png",
+            ["YAM-NVX-155"] = "https://yamaha-motor.com.vn/wp/wp-content/uploads/2024/02/NVX-Pearl-Blue-004-1024x860.png",
+            ["YAM-XSR-155"] = "https://xedoisong.vn/uploads/user_4/2025/t11/14/yamaha/nghenhin_xedoisong_yamaha_xsr155-1.jpg",
+            ["KAW-VER-650"] = "https://storage.kawasaki.eu/public/kawasaki.eu/en-EU/model/24MY_Versys_650_Grand_Tourer_GY2_Front.jpg",
+            ["KAW-VUL-650"] = "https://www.motofichas.com/images/phocagallery/Kawasaki/vulcan-s-2024/10-kawasaki-vulcan-s-2024-estudio-verde-01.jpg",
+            ["HON-WIN-150"] = "/images/motorcycles/honda-winner-x.jpg",
+            ["HON-ADV-160"] = "https://powersports.honda.com/motorcycle/scooter/adv160/-/media/products/family/adv160/panel-features/adv160/desktop/2026/2026-adv160-profile-1190x736.png",
+            ["HON-REB-500"] = "https://imgd.aeplcdn.com/1056x594/n/cw/ec/202895/rebel-500-right-front-three-quarter-2.jpeg?isig=0&q=80",
+            ["SUZ-RAI-150"] = "https://img.tinxe.vn/resize/1000x-/2021/08/01/XForF7yt/suzuki-raider-r150-2021-3-05e2.jpg",
+            ["SUZ-GSX-150"] = "https://www.suzukicdn.com/themes/default2019/img/motorcycle/gsx-s150/main.webp",
+            ["DUC-PAN-V2"] = "/images/motorcycles/ducati-panigale-v2.png",
+            ["VES-PRI-150"] = "https://images.piaggio.com/vespa/vehicles/evpr000ep1/evprd13ep1/evprd13ep1-04-m.png"
         };
+
+    public static string? LayHinhAnhTheoMa(string? maXe) =>
+        !string.IsNullOrWhiteSpace(maXe) && HinhAnhXeTheoMa.TryGetValue(maXe.Trim(), out var imageUrl)
+            ? imageUrl
+            : null;
+
+    public static string HinhAnhHienThi(XeMayModel xe)
+    {
+        if (LayHinhAnhTheoMa(xe.MaXe) is { } localCatalogImage
+            && localCatalogImage.StartsWith("/images/", StringComparison.OrdinalIgnoreCase))
+        {
+            return localCatalogImage;
+        }
+
+        if (Uri.TryCreate(xe.HinhAnh, UriKind.Absolute, out var imageUri)
+            && (imageUri.Scheme == Uri.UriSchemeHttp || imageUri.Scheme == Uri.UriSchemeHttps)
+            && !LaAnhMau(xe.HinhAnh))
+        {
+            return xe.HinhAnh;
+        }
+
+        if (LayHinhAnhTheoMa(xe.MaXe) is { } catalogImage) return catalogImage;
+        return $"https://placehold.co/1200x800/e9e5dc/252820?text={Uri.EscapeDataString(xe.TenXe)}";
+    }
+
+    private static bool LaAnhMau(string imageUrl) =>
+        imageUrl.Contains("placehold.co", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("pexels.com/photos/2116475", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("pexels.com/photos/2393821", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("pexels.com/photos/1413412", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("moto1pro.com/sites/default/files/ducati-panigale-v2-2020.jpg", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("hondamotorbikes.co.nz/media/images_motorbikes/cbr650r", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("cdn.honda.com.vn/motorbikes/October2024/eZBStod5l7EoGjGslDKa.png", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("WinnerX_Standard_Red__33_.png", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("Honda_Winner_X_2022.jpg", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("unsplash.com/photo-1558981403-c5f9899a28bc", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("unsplash.com/photo-1558981806-ec527fa84c39", StringComparison.OrdinalIgnoreCase)
+        || imageUrl.Contains("unsplash.com/photo-1568772585407-9361f9bf3a87", StringComparison.OrdinalIgnoreCase);
 
     private static readonly string[] VaiTros =
     [
@@ -221,9 +287,17 @@ public static class KhoiTaoDuLieu
         await db.XeMays.ToListAsync();
         foreach (var xe in db.XeMays.Local)
         {
+            var mauMacDinh = MauSacXe.MauMacDinhTheoMaXe(xe.MaXe);
+            if (mauMacDinh is not null
+                && (string.IsNullOrWhiteSpace(xe.MauSac)
+                    || string.Equals(xe.MauSac.Trim(), "Đen", StringComparison.OrdinalIgnoreCase)))
+            {
+                xe.MauSac = mauMacDinh;
+            }
+
             if (HinhAnhXeTheoMa.TryGetValue(xe.MaXe, out var imageUrl)
                 && (string.IsNullOrWhiteSpace(xe.HinhAnh)
-                    || xe.HinhAnh.Contains("placehold.co", StringComparison.OrdinalIgnoreCase)))
+                    || LaAnhMau(xe.HinhAnh)))
             {
                 xe.HinhAnh = imageUrl;
             }

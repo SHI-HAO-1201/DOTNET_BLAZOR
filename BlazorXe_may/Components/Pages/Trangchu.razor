@@ -2,6 +2,8 @@
 @page "/san-pham"
 @using BlazorXe_Xemay.Features.XeMay.Models
 @using BlazorXe_Xemay.Features.XeMay.Services
+@using BlazorXe_Xemay.Features.XeMay
+@using BlazorXe_Xemay.Features.Shared
 @inject XeMayService XeMayService
 @inject BlazorXe_Xemay.Features.DonHang.GioHangService GioHang
 @inject ILogger<Trangchu> Logger
@@ -14,7 +16,6 @@
         <div class="showroom-eyebrow"><span></span> THE MOTOHUB COLLECTION</div>
         <h1>Chọn chất riêng.<br /><em>Lăn bánh đam mê.</em></h1>
         <p>Tuyển chọn những mẫu xe ấn tượng từ các thương hiệu hàng đầu. Tìm cảm hứng, chọn hành trình của riêng bạn.</p>
-        <a class="showroom-cta" href="#danh-sach-xe">Khám phá bộ sưu tập <span aria-hidden="true">↘</span></a>
         <div class="showroom-proof">
             <span><strong>Chính hãng</strong><small>Cam kết nguồn gốc</small></span>
             <span><strong>Hậu mãi tận tâm</strong><small>Đồng hành dài lâu</small></span>
@@ -35,6 +36,7 @@
     <div class="showroom-index"><span>01</span> / THE SHOWROOM</div>
 </section>
 
+<div class="showroom-shop-layout">
 <section class="showroom-controls" id="danh-sach-xe" aria-label="Tìm kiếm và lọc xe">
     <div class="showroom-controls__heading">
         <span class="showroom-eyebrow">TÌM CHIẾC XE CỦA BẠN</span>
@@ -55,14 +57,14 @@
                 }
             </select>
         </label>
-        <label class="showroom-field">
-            <span>Giá từ (₫)</span>
-            <input type="number" name="giaTu" min="0" value="@GiaTu" placeholder="Không giới hạn" />
-        </label>
-        <label class="showroom-field">
-            <span>Đến (₫)</span>
-            <input type="number" name="giaDen" min="0" value="@GiaDen" placeholder="Không giới hạn" />
-        </label>
+        <div class="showroom-field showroom-field--price">
+            <div class="showroom-price-heading"><label for="price-from">Giá từ</label><output>@GiaTuThanhTruot.ToString("N0") ₫</output></div>
+            <input id="price-from" type="range" name="giaTu" min="0" max="@GiaDenThanhTruot" step="@BuocGia" @bind="GiaTuThanhTruot" @bind:event="oninput" />
+        </div>
+        <div class="showroom-field showroom-field--price">
+            <div class="showroom-price-heading"><label for="price-to">Giá đến</label><output>@GiaDenThanhTruot.ToString("N0") ₫</output></div>
+            <input id="price-to" type="range" name="giaDen" min="@GiaTuThanhTruot" max="@MucGiaToiDa" step="@BuocGia" @bind="GiaDenThanhTruot" @bind:event="oninput" />
+        </div>
         <label class="showroom-field showroom-field--sort">
             <span>Sắp xếp</span>
             <select name="sapXep" @bind="SapXep">
@@ -149,6 +151,19 @@
                                     {
                                         <p class="showroom-card__description">@xe.MoTa</p>
                                     }
+                                    @{ var colors = MauSacXe.TachDanhSach(xe.MauSac); }
+                                    @if (colors.Count > 0)
+                                    {
+                                        <label class="showroom-card__color-picker">
+                                            <span>MÀU MONG MUỐN</span>
+                                            <select aria-label="Chọn màu @xe.TenXe" value="@MauSacDangXem(xe, colors)" @onchange="e => ChonMauSac(xe.Id, e)">
+                                                @foreach (var color in colors)
+                                                {
+                                                    <option value="@color">@color</option>
+                                                }
+                                            </select>
+                                        </label>
+                                    }
                                     <div class="showroom-card__price-row">
                                         <div>
                                             <span class="showroom-card__price">@xe.GiaBan.ToString("N0") <small>₫</small></span>
@@ -166,7 +181,7 @@
                                                 <a class="btn btn-sm btn-outline-primary" href="@($"/admin/san-pham?xeId={xe.Id}")">Cập nhật thông tin xe</a>
                                             </Authorized>
                                             <NotAuthorized>
-                                                <button type="button" disabled="@(xe.SoLuong < 1)" @onclick="() => ThemGioHang(xe.Id)">
+                                                <button type="button" disabled="@(xe.SoLuong < 1)" @onclick="() => ThemGioHang(xe.Id, MauSacDangXem(xe, colors))">
                                                     @(xe.SoLuong > 0 ? "Thêm vào giỏ +" : "Hết hàng")
                                                 </button>
                                             </NotAuthorized>
@@ -181,6 +196,7 @@
         }
     }
 </section>
+</div>
 
 <section class="showroom-footer-note">
     <span class="showroom-footer-note__star" aria-hidden="true">✦</span>
@@ -206,16 +222,13 @@
 
     private List<XeMayModel>? DanhSachXe { get; set; }
     private List<string> Brands { get; set; } = [];
+    private decimal MucGiaToiDa { get; set; } = 500_000_000m;
+    private decimal BuocGia => Math.Max(1m, MucGiaToiDa / 100m);
+    private decimal GiaTuThanhTruot { get; set; }
+    private decimal GiaDenThanhTruot { get; set; } = 500_000_000m;
     private bool DangTai { get; set; } = true;
     private string? ThongBaoLoi { get; set; }
-    private static readonly string[] HinhAnhShowroom =
-    [
-        "https://images.pexels.com/photos/2116475/pexels-photo-2116475.jpeg?auto=compress&cs=tinysrgb&w=1200",
-        "https://images.pexels.com/photos/2393821/pexels-photo-2393821.jpeg?auto=compress&cs=tinysrgb&w=1200",
-        "https://images.pexels.com/photos/1413412/pexels-photo-1413412.jpeg?auto=compress&cs=tinysrgb&w=1200",
-        "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85"
-    ];
-
+    private readonly Dictionary<int, string> _mauSacDangXem = [];
     protected override async Task OnParametersSetAsync()
     {
         DangTai = true;
@@ -224,6 +237,10 @@
         {
             var allProducts = await XeMayService.LayDanhSachXeAsync();
             Brands = allProducts.Select(x => x.HangXe).Distinct().Order().ToList();
+            var maxPrice = allProducts.Count == 0 ? 500_000_000m : allProducts.Max(x => x.GiaBan);
+            MucGiaToiDa = Math.Max(50_000_000m, Math.Ceiling(maxPrice / 50_000_000m) * 50_000_000m);
+            GiaTuThanhTruot = Math.Clamp(GiaTu ?? 0m, 0m, MucGiaToiDa);
+            GiaDenThanhTruot = Math.Clamp(GiaDen ?? MucGiaToiDa, GiaTuThanhTruot, MucGiaToiDa);
             DanhSachXe = await XeMayService.LayDanhSachXeAsync(TuKhoa, HangXe, GiaTu, GiaDen, SapXep);
         }
         catch (Exception exception)
@@ -237,13 +254,25 @@
         }
     }
 
-    private void ThemGioHang(int xeId) => GioHang.Them(xeId);
+    private string MauSacDangXem(XeMayModel xe, IReadOnlyList<string> colors)
+    {
+        if (_mauSacDangXem.TryGetValue(xe.Id, out var selected) && colors.Contains(selected, StringComparer.OrdinalIgnoreCase)) return selected;
+        return colors.FirstOrDefault() ?? xe.MauSac;
+    }
+
+    private void ChonMauSac(int xeId, ChangeEventArgs args)
+    {
+        if (args.Value?.ToString() is { Length: > 0 } selected) _mauSacDangXem[xeId] = selected;
+    }
+
+    private void ThemGioHang(int xeId, string mauSac)
+    {
+        if (string.IsNullOrWhiteSpace(mauSac)) GioHang.Them(xeId);
+        else GioHang.ThemVoiMauSac(xeId, mauSac);
+    }
 
     private static string Slug(string value) =>
         string.Join('-', value.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    private static string ImageUrl(XeMayModel xe) =>
-        string.IsNullOrWhiteSpace(xe.HinhAnh) || xe.HinhAnh.Contains("placehold.co", StringComparison.OrdinalIgnoreCase)
-            ? HinhAnhShowroom[Math.Abs(xe.Id) % HinhAnhShowroom.Length]
-            : xe.HinhAnh;
+    private static string ImageUrl(XeMayModel xe) => KhoiTaoDuLieu.HinhAnhHienThi(xe);
 }

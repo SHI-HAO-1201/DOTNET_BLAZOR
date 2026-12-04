@@ -30,7 +30,7 @@ else
                 <ul>
                     @foreach (var item in order.ChiTiet)
                     {
-                        <li>@item.TenXe × @item.SoLuong — @((item.DonGia * item.SoLuong).ToString("N0")) ₫</li>
+                        <li>@item.TenXe @if (!string.IsNullOrWhiteSpace(item.MauSac)) { <span>· Màu @item.MauSac </span> } × @item.SoLuong — @((item.DonGia * item.SoLuong).ToString("N0")) ₫</li>
                     }
                 </ul>
                 <div><strong>Tổng tiền: @order.TongTien.ToString("N0") ₫</strong></div>

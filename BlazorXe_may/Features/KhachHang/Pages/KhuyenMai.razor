@@ -5,13 +5,21 @@
 
 <PageTitle>Ưu đãi - MotoHub</PageTitle>
 
-<section class="content-masthead">
+<section class="content-masthead content-masthead--split content-masthead--offers">
+    <div class="content-masthead__copy">
     <span class="showroom-eyebrow">MOTOHUB PRIVILEGES</span>
     <h1>Đặc quyền<br /><em>cho hành trình mới.</em></h1>
     <p>Chọn ưu đãi phù hợp, nhập mã tại bước thanh toán và xem số tiền giảm trước khi xác nhận đơn.</p>
+    </div>
+    <aside class="content-masthead__aside">
+        <span class="content-masthead__aside-label">ƯU ĐÃI ĐANG MỞ</span>
+        <strong>@(KhuyenMais.Count.ToString("00"))</strong>
+        <p>Mã ưu đãi dành cho đơn xe MotoHub. Kiểm tra điều kiện và số tiền giảm trước khi đặt hàng.</p>
+        <a class="content-masthead__aside-link" href="#danh-sach-uu-dai">Xem danh sách ưu đãi <span aria-hidden="true">↘</span></a>
+    </aside>
 </section>
 
-<section class="content-section">
+<section class="content-section offers-section" id="danh-sach-uu-dai">
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
         <div><span class="showroom-eyebrow">ƯU ĐÃI ĐANG MỞ</span><h2 class="h3 mb-0">Mã dành cho bạn</h2></div>
         <span class="text-secondary small">Cập nhật @DateTime.Now.ToString("dd/MM/yyyy")</span>

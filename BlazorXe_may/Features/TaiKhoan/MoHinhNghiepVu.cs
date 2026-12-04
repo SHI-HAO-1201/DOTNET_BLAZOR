@@ -81,7 +81,7 @@ public sealed class DonHang
 {
     public int Id { get; set; }
     [Required, MaxLength(32)] public string MaDonHang { get; set; } = string.Empty;
-    public int NguoiDungId { get; set; }
+    public int? NguoiDungId { get; set; }
     public int? ChiNhanhId { get; set; }
     [Required, MaxLength(40)] public string TrangThai { get; set; } = "ChoXacNhan";
     [Required, MaxLength(40)] public string PhuongThucThanhToan { get; set; } = "COD";
@@ -102,6 +102,7 @@ public sealed class ChiTietDonHang
     public int DonHangId { get; set; }
     public int XeMayId { get; set; }
     [Required, MaxLength(160)] public string TenXe { get; set; } = string.Empty;
+    [MaxLength(40)] public string MauSac { get; set; } = string.Empty;
     public decimal DonGia { get; set; }
     public int SoLuong { get; set; }
 }

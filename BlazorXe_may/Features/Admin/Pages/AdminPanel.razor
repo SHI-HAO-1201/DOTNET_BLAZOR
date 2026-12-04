@@ -9,6 +9,7 @@
 @using BlazorXe_Xemay.Features.XeMay.Models
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
 @using DonHangEntity = BlazorXe_Xemay.Features.TaiKhoan.DonHang
 @inject IDbContextFactory<AppDbContext> DbFactory
 @inject AuthenticationStateProvider AuthenticationStateProvider
@@ -20,14 +21,16 @@
 @inject DichVuDonHang DichVuDonHang
 @inject DichVuNhatKy DichVuNhatKy
 @inject ILogger<AdminPanel> Logger
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 <PageTitle>@TenTrang - MotoHub quản trị</PageTitle>
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h2 mb-1">@TenTrang</h1>
-        <p class="text-secondary mb-0">Quản lý hoạt động cửa hàng và dữ liệu nghiệp vụ.</p>
+<div class="admin-page-heading">
+    <div class="admin-page-heading__copy">
+        <span class="admin-page-heading__eyebrow">MOTOHUB · TRUNG TÂM ĐIỀU HÀNH</span>
+        <h1>@TenTrang</h1>
+        <p>Quản lý hoạt động cửa hàng và dữ liệu nghiệp vụ trên cùng một nơi.</p>
     </div>
-    <span class="badge text-bg-light">@NguoiDung?.Email</span>
+    <span class="admin-account-chip"><span aria-hidden="true">●</span>@NguoiDung?.Email</span>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(ThongBao))
@@ -47,34 +50,64 @@ else
     @switch (ModuleHienTai)
     {
         case "dashboard":
-            <section class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mb-4">
+            <section class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-4 mb-4 admin-dashboard-stats">
                 <div class="col"><div class="stat-card"><span>Xe đang kinh doanh</span><strong>@(ThongKe?.SoXe ?? 0)</strong></div></div>
                 <div class="col"><div class="stat-card"><span>Đơn chờ xác nhận</span><strong>@(ThongKe?.DonChoXacNhan ?? 0)</strong></div></div>
                 <div class="col"><div class="stat-card"><span>Tài khoản khách hàng</span><strong>@(ThongKe?.KhachHang ?? 0)</strong></div></div>
                 <div class="col"><div class="stat-card"><span>Yêu cầu bảo hành mở</span><strong>@(ThongKe?.YeuCauBaoHanh ?? 0)</strong></div></div>
             </section>
-            <div class="card border-0 shadow-sm p-3">
-                <h2 class="h5">Đơn hàng gần đây</h2>
+            <section class="mb-4">
+                <div class="admin-section-heading"><div><span>TÌNH HÌNH KINH DOANH</span><h2>Biểu đồ doanh thu</h2></div></div>
+                <div class="row g-4">
+                    <div class="col-xl-7">
+                        <div class="admin-revenue-chart">
+                            <div class="admin-revenue-chart__heading"><div><span>DOANH THU THEO NGÀY</span><h3>Tháng này</h3></div><strong>@((ThongKe?.DoanhThuTheoNgay.Sum(point => point.Amount) ?? 0).ToString("N0")) ₫</strong></div>
+                            <div class="admin-chart-bars admin-chart-bars--daily" role="img" aria-label="Biểu đồ doanh thu theo ngày trong tháng">
+                                @foreach (var point in ThongKe?.DoanhThuTheoNgay ?? [])
+                                {
+                                    <div class="admin-chart-bars__item" title="Ngày @point.Label: @point.Amount.ToString("N0") ₫"><div class="admin-chart-bars__track"><span style="height: @(Math.Max(point.HeightPercent, point.Amount == 0 ? 1 : 4))%"></span></div><small>@point.Label</small></div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-5">
+                        <div class="admin-revenue-chart">
+                            <div class="admin-revenue-chart__heading"><div><span>DOANH THU THEO THÁNG</span><h3>Năm nay</h3></div><strong>@((ThongKe?.DoanhThuTheoThang.Sum(point => point.Amount) ?? 0).ToString("N0")) ₫</strong></div>
+                            <div class="admin-chart-bars admin-chart-bars--yearly" role="img" aria-label="Biểu đồ doanh thu theo tháng trong năm">
+                                @foreach (var point in ThongKe?.DoanhThuTheoThang ?? [])
+                                {
+                                    <div class="admin-chart-bars__item" title="@point.Label: @point.Amount.ToString("N0") ₫"><div class="admin-chart-bars__track"><span style="height: @(Math.Max(point.HeightPercent, point.Amount == 0 ? 1 : 4))%"></span></div><small>@point.Label</small></div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <div class="card border-0 shadow-sm p-4 admin-data-panel">
+                <div class="admin-section-heading"><div><span>THEO DÕI HOẠT ĐỘNG</span><h2>Đơn hàng gần đây</h2></div></div>
                 @RenderOrders(ThongKe?.DonHangMoiNhat ?? [])
             </div>
             break;
         case "san-pham":
             <div class="row g-4">
                 <section class="col-xl-4">
-                    <EditForm Model="XeForm" OnValidSubmit="LuuXeAsync" class="card border-0 shadow-sm p-3">
+                    <EditForm Model="XeForm" OnValidSubmit="LuuXeAsync" class="card border-0 shadow-sm p-3 admin-product-editor">
                         <DataAnnotationsValidator />
-                        <ValidationSummary class="text-danger" />
-                        <h2 class="h5">@(XeForm.Id == 0 ? "Thêm xe mới" : $"Sửa {XeForm.TenXe}")</h2>
-                        <label class="form-label">Mã xe</label><InputText class="form-control mb-2" @bind-Value="XeForm.MaXe" />
-                        <label class="form-label">Tên xe</label><InputText class="form-control mb-2" @bind-Value="XeForm.TenXe" />
-                        <label class="form-label">Hãng xe</label><InputText class="form-control mb-2" @bind-Value="XeForm.HangXe" />
-                        <label class="form-label">Loại xe</label><InputText class="form-control mb-2" @bind-Value="XeForm.LoaiXe" />
-                        <label class="form-label">Giá niêm yết</label><InputNumber class="form-control mb-2" min="0" @bind-Value="XeForm.GiaNiemYet" />
-                        <label class="form-label">Giá bán</label><InputNumber class="form-control mb-2" min="0" @bind-Value="XeForm.GiaBan" />
-                        <label class="form-label">Ảnh sản phẩm (URL)</label><InputText class="form-control mb-2" @bind-Value="XeForm.HinhAnh" />
-                        <label class="form-label">Mô tả</label><InputTextArea class="form-control mb-2" @bind-Value="XeForm.MoTa" />
-                        <div class="form-check mb-3"><InputCheckbox class="form-check-input" @bind-Value="XeForm.DangKinhDoanh" /><label class="form-check-label">Đang kinh doanh</label></div>
-                        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Lưu xe</button><button class="btn btn-outline-secondary" type="button" @onclick="DatLaiFormXe">Làm mới</button></div>
+                        <h2 class="h5 admin-product-editor__title">@(XeForm.Id == 0 ? "Thêm xe mới" : $"Sửa {XeForm.TenXe}")</h2>
+                        <ValidationSummary class="text-danger admin-product-editor__validation" />
+                        <div class="admin-product-editor__fields">
+                            <div class="admin-product-field"><label class="form-label">Mã xe</label><InputText class="form-control" @bind-Value="XeForm.MaXe" /></div>
+                            <div class="admin-product-field"><label class="form-label">Tên xe</label><InputText class="form-control" @bind-Value="XeForm.TenXe" /></div>
+                            <div class="admin-product-field"><label class="form-label">Hãng xe</label><InputText class="form-control" @bind-Value="XeForm.HangXe" /></div>
+                            <div class="admin-product-field"><label class="form-label">Loại xe</label><InputText class="form-control" @bind-Value="XeForm.LoaiXe" /></div>
+                            <div class="admin-product-field admin-product-field--wide"><label class="form-label">Màu có sẵn</label><InputText class="form-control" @bind-Value="XeForm.MauSac" placeholder="Đen, Trắng, Đỏ" /><div class="form-text">Nhập các màu xe, phân cách bằng dấu phẩy.</div></div>
+                            <div class="admin-product-field"><label class="form-label">Giá niêm yết</label><InputNumber class="form-control" min="0" @bind-Value="XeForm.GiaNiemYet" /></div>
+                            <div class="admin-product-field"><label class="form-label">Giá bán</label><InputNumber class="form-control" min="0" @bind-Value="XeForm.GiaBan" /></div>
+                            <div class="admin-product-field admin-product-field--wide"><label class="form-label">Ảnh sản phẩm (URL)</label><InputText class="form-control" @bind-Value="XeForm.HinhAnh" /></div>
+                            <div class="admin-product-field admin-product-field--wide"><label class="form-label">Mô tả</label><InputTextArea class="form-control" @bind-Value="XeForm.MoTa" /></div>
+                        </div>
+                        <div class="form-check admin-product-editor__availability"><InputCheckbox class="form-check-input" @bind-Value="XeForm.DangKinhDoanh" /><label class="form-check-label">Đang kinh doanh</label></div>
+                        <div class="d-flex gap-2 admin-product-editor__actions"><button class="btn btn-primary" type="submit">Lưu xe</button><button class="btn btn-outline-secondary" type="button" @onclick="DatLaiFormXe">Làm mới</button></div>
                     </EditForm>
                 </section>
                 <section class="col-xl-8">
@@ -108,40 +141,54 @@ else
             @RenderOrders(DonHangs)
             break;
         case "kho":
-            <div class="row g-4">
-                <section class="col-lg-4">
-                    <EditForm Model="DieuChinhKho" OnValidSubmit="CapNhatKhoAsync" class="card card-body border-0 shadow-sm">
-                        <DataAnnotationsValidator />
-                        <h2 class="h5">Điều chỉnh tồn kho</h2>
-                        <label class="form-label">Xe</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="DieuChinhKho.XeMayId"><option value="0">Chọn xe</option>@foreach (var xe in DanhSachXe.Where(x => x.DangKinhDoanh)) { <option value="@xe.Id">@xe.TenXe (còn @xe.SoLuong)</option> }</InputSelect>
-                        <label class="form-label">Chi nhánh</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="DieuChinhKho.ChiNhanhId"><option value="0">Chọn chi nhánh</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect>
-                        <label class="form-label">Số lượng thay đổi (số âm để xuất)</label><InputNumber class="form-control mb-2" @bind-Value="DieuChinhKho.SoLuong" />
-                        <label class="form-label">Nhà cung cấp (khi nhập hàng)</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="DieuChinhKho.NhaCungCapId"><option value="">Không áp dụng</option>@foreach (var supplier in NhaCungCaps) { <option value="@supplier.Id">@supplier.TenNhaCungCap</option> }</InputSelect>
-                        <label class="form-label">Lý do</label><InputText class="form-control mb-3" @bind-Value="DieuChinhKho.GhiChu" />
-                        <button class="btn btn-primary" type="submit">Ghi nhận biến động</button>
-                    </EditForm>
-                    <EditForm Model="ChuyenKhoForm" OnValidSubmit="ChuyenKhoAsync" class="card card-body border-0 shadow-sm mt-3">
-                        <DataAnnotationsValidator />
-                        <h2 class="h5">Chuyển xe giữa chi nhánh</h2>
-                        <label class="form-label">Xe</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="ChuyenKhoForm.XeMayId"><option value="0">Chọn xe</option>@foreach (var xe in DanhSachXe.Where(x => x.DangKinhDoanh)) { <option value="@xe.Id">@xe.TenXe</option> }</InputSelect>
-                        <label class="form-label">Từ chi nhánh</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="ChuyenKhoForm.TuChiNhanhId"><option value="0">Chọn nguồn</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect>
-                        <label class="form-label">Đến chi nhánh</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="ChuyenKhoForm.DenChiNhanhId"><option value="0">Chọn đích</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect>
-                        <label class="form-label">Số lượng</label><InputNumber class="form-control mb-3" min="1" @bind-Value="ChuyenKhoForm.SoLuong" />
-                        <button class="btn btn-outline-primary" type="submit">Chuyển kho</button>
-                    </EditForm>
-                </section>
-                <section class="col-lg-8"><h2 class="h5">Lịch sử nhập / xuất / kiểm kê</h2>
-                    <div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>Ngày</th><th>Xe</th><th>Chi nhánh</th><th>Loại</th><th>Số lượng</th><th>Ghi chú</th></tr></thead><tbody>
-                        @foreach (var movement in BienDongKhos) { <tr><td>@movement.NgayTao.ToLocalTime().ToString("g")</td><td>@movement.TenXe</td><td>@movement.TenChiNhanh</td><td>@movement.LoaiGiaoDich</td><td>@movement.SoLuongThayDoi</td><td>@movement.GhiChu</td></tr> }
-                    </tbody></table></div>
-                </section>
-            </div>
+            <section class="admin-inventory-page">
+                <div class="admin-inventory-intro"><div><span class="admin-page-heading__eyebrow">QUẢN LÝ TỒN KHO</span><h2>Điều phối xe giữa các chi nhánh</h2><p>Ghi nhận hàng nhập, hàng xuất hoặc luân chuyển xe; mọi thay đổi sẽ được lưu trong lịch sử kho.</p></div><span class="admin-inventory-intro__count">@BienDongKhos.Count giao dịch gần nhất</span></div>
+                <div class="row g-4 align-items-start">
+                    <section class="col-xl-5">
+                        <EditForm Model="DieuChinhKho" OnValidSubmit="CapNhatKhoAsync" class="card admin-inventory-form">
+                            <DataAnnotationsValidator />
+                            <div class="admin-inventory-form__heading"><span>01 · NHẬP / XUẤT</span><h3>Điều chỉnh số lượng</h3><p>Dùng số dương để nhập thêm, số âm để ghi nhận xuất kho.</p></div>
+                            <div class="admin-inventory-form__fields">
+                                <div><label class="form-label">Mẫu xe</label><InputSelect class="form-select" @bind-Value="DieuChinhKho.XeMayId" @bind-Value:after="CapNhatTonDieuChinhAsync"><option value="0">Chọn mẫu xe</option>@foreach (var xe in DanhSachXe.Where(x => x.DangKinhDoanh)) { <option value="@xe.Id">@xe.TenXe</option> }</InputSelect></div>
+                                <div><label class="form-label">Chi nhánh</label><InputSelect class="form-select" @bind-Value="DieuChinhKho.ChiNhanhId" @bind-Value:after="CapNhatTonDieuChinhAsync"><option value="0">Chọn chi nhánh</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect></div>
+                                @if (TonDieuChinhChiNhanh is int tonHienTai)
+                                {
+                                    <div class="admin-inventory-stock-hint"><span>Tồn tại chi nhánh đã chọn</span><strong>@tonHienTai xe</strong></div>
+                                }
+                                <div><label class="form-label">Số lượng thay đổi</label><InputNumber class="form-control" min="@(-(TonDieuChinhChiNhanh ?? 0))" @bind-Value="DieuChinhKho.SoLuong" /><small class="form-text">Nhập số dương để nhập kho. Tối đa có thể xuất: @(TonDieuChinhChiNhanh ?? 0) xe.</small></div>
+                                <div><label class="form-label">Nhà cung cấp <span>(không bắt buộc)</span></label><InputSelect class="form-select" @bind-Value="DieuChinhKho.NhaCungCapId"><option value="">Chọn nhà cung cấp</option>@foreach (var supplier in NhaCungCaps) { <option value="@supplier.Id">@supplier.TenNhaCungCap</option> }</InputSelect></div>
+                                <div><label class="form-label">Ghi chú</label><InputText class="form-control" @bind-Value="DieuChinhKho.GhiChu" placeholder="Lý do điều chỉnh tồn kho" /></div>
+                            </div>
+                            <button class="btn btn-primary admin-inventory-submit" type="submit">Ghi nhận nhập / xuất <span aria-hidden="true">↗</span></button>
+                        </EditForm>
+                        <EditForm Model="ChuyenKhoForm" OnValidSubmit="ChuyenKhoAsync" class="card admin-inventory-form admin-inventory-form--transfer">
+                            <DataAnnotationsValidator />
+                            <div class="admin-inventory-form__heading"><span>02 · LUÂN CHUYỂN</span><h3>Chuyển xe giữa chi nhánh</h3><p>Chọn nơi xuất và nơi nhận để cập nhật tồn kho tương ứng.</p></div>
+                            <div class="admin-inventory-form__fields">
+                                <div><label class="form-label">Mẫu xe</label><InputSelect class="form-select" @bind-Value="ChuyenKhoForm.XeMayId"><option value="0">Chọn mẫu xe</option>@foreach (var xe in DanhSachXe.Where(x => x.DangKinhDoanh)) { <option value="@xe.Id">@xe.TenXe</option> }</InputSelect></div>
+                                <div class="admin-inventory-form__branch-pair"><div><label class="form-label">Từ chi nhánh</label><InputSelect class="form-select" @bind-Value="ChuyenKhoForm.TuChiNhanhId"><option value="0">Chọn nơi xuất</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect></div><span aria-hidden="true">→</span><div><label class="form-label">Đến chi nhánh</label><InputSelect class="form-select" @bind-Value="ChuyenKhoForm.DenChiNhanhId"><option value="0">Chọn nơi nhận</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect></div></div>
+                                <div><label class="form-label">Số lượng chuyển</label><InputNumber class="form-control" min="1" @bind-Value="ChuyenKhoForm.SoLuong" /></div>
+                            </div>
+                            <button class="btn btn-outline-primary admin-inventory-submit" type="submit">Tạo phiếu chuyển kho <span aria-hidden="true">↗</span></button>
+                        </EditForm>
+                    </section>
+                    <section class="col-xl-7">
+                        <div class="card admin-inventory-history">
+                            <div class="admin-inventory-history__heading"><div><span>NHẬT KÝ KHO</span><h3>Biến động gần đây</h3><p>Theo dõi thay đổi số lượng theo từng mẫu xe và chi nhánh.</p></div><span class="admin-inventory-history__count">@BienDongKhos.Count</span></div>
+                            @if (BienDongKhos.Count == 0)
+                            {
+                                <div class="admin-inventory-empty"><span aria-hidden="true">▤</span><strong>Chưa có giao dịch kho</strong><p>Các lần nhập, xuất và chuyển kho sẽ hiển thị ở đây.</p></div>
+                            }
+                            else
+                            {
+                                <div class="table-responsive admin-inventory-table-wrap"><table class="table align-middle admin-inventory-table"><thead><tr><th>Thời gian</th><th>Mẫu xe / chi nhánh</th><th>Loại giao dịch</th><th class="text-end">Số lượng</th><th>Ghi chú</th></tr></thead><tbody>
+                                    @foreach (var movement in BienDongKhos) { <tr><td class="text-nowrap">@movement.NgayTao.ToLocalTime().ToString("dd/MM/yy HH:mm")</td><td><strong>@movement.TenXe</strong><small>@movement.TenChiNhanh</small></td><td><span class="inventory-movement-type">@(movement.LoaiGiaoDich switch { "NhapKho" => "Nhập kho", "XuatKho" => "Xuất kho", "ChuyenKho" => "Chuyển kho", "BanHang" => "Bán hàng", "HuyDon" => "Hủy đơn", _ => movement.LoaiGiaoDich })</span></td><td class="text-end"><strong class="@(movement.SoLuongThayDoi > 0 ? "inventory-quantity--in" : "inventory-quantity--out")">@(movement.SoLuongThayDoi > 0 ? "+" : string.Empty)@movement.SoLuongThayDoi</strong></td><td>@(string.IsNullOrWhiteSpace(movement.GhiChu) ? "—" : movement.GhiChu)</td></tr> }
+                                </tbody></table></div>
+                            }
+                        </div>
+                    </section>
+                </div>
+            </section>
             break;
         case "ban-hang":
             <div class="row g-4">
@@ -150,38 +197,97 @@ else
                         <DataAnnotationsValidator />
                         <h2 class="h5">Tạo đơn bán tại cửa hàng</h2>
                         <label class="form-label">Chi nhánh bán</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="BanHangTaiQuay.ChiNhanhId"><option value="0">Chọn chi nhánh</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect>
-                        <label class="form-label">Khách hàng</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="BanHangTaiQuay.KhachHangId"><option value="0">Chọn khách hàng</option>@foreach (var customer in KhachHangs) { <option value="@customer.Id">@customer.HoTen — @customer.Email</option> }</InputSelect>
+                        <InputSelect class="form-select mb-2" @bind-Value="BanHangTaiQuay.ChiNhanhId" @bind-Value:after="CapNhatTonBanTaiQuayAsync"><option value="0">Chọn chi nhánh</option>@foreach (var branch in ChiNhanhs) { <option value="@branch.Id">@branch.TenChiNhanh</option> }</InputSelect>
+                        <label class="form-label">Tên khách hàng</label>
+                        <InputText class="form-control mb-2" @bind-Value="BanHangTaiQuay.NguoiNhan" @bind-Value:event="oninput" placeholder="Nhập tên khách mua xe" />
+                        <div class="form-text mb-2">Có thể bán cho khách vãng lai, không cần tài khoản.</div>
                         <label class="form-label">Xe</label>
-                        <InputSelect class="form-select mb-2" @bind-Value="BanHangTaiQuay.XeMayId"><option value="0">Chọn xe</option>@foreach (var xe in DanhSachXe.Where(x => x.DangKinhDoanh && x.SoLuong > 0)) { <option value="@xe.Id">@xe.TenXe — @xe.GiaBan.ToString("N0") ₫</option> }</InputSelect>
+                        <InputSelect class="form-select mb-2" @bind-Value="BanHangTaiQuay.XeMayId" @bind-Value:after="CapNhatTonBanTaiQuayAsync"><option value="0">Chọn xe</option>@foreach (var xe in DanhSachXe.Where(x => x.DangKinhDoanh && x.SoLuong > 0)) { <option value="@xe.Id">@xe.TenXe — @xe.GiaBan.ToString("N0") ₫</option> }</InputSelect>
                         <label class="form-label">Số lượng</label><InputNumber class="form-control mb-2" min="1" @bind-Value="BanHangTaiQuay.SoLuong" />
-                        <label class="form-label">Người nhận</label><InputText class="form-control mb-2" @bind-Value="BanHangTaiQuay.NguoiNhan" />
-                        <label class="form-label">Điện thoại</label><InputText class="form-control mb-2" @bind-Value="BanHangTaiQuay.SoDienThoai" />
-                        <label class="form-label">Địa chỉ</label><InputText class="form-control mb-3" @bind-Value="BanHangTaiQuay.DiaChi" />
+                        <label class="form-label">Điện thoại</label><InputText class="form-control mb-2" @bind-Value="BanHangTaiQuay.SoDienThoai" @bind-Value:event="oninput" />
+                        <label class="form-label">Địa chỉ</label><InputText class="form-control mb-3" @bind-Value="BanHangTaiQuay.DiaChi" @bind-Value:event="oninput" />
                         <button class="btn btn-primary" type="submit">Tạo đơn tại quầy</button>
                     </EditForm>
                 </section>
-                <section class="col-lg-7"><p>Đơn bán tại quầy được ghi nhận trong lịch sử đơn hàng, trừ tồn kho và lưu giao dịch thanh toán tiền mặt.</p></section>
+                <aside class="col-lg-7">
+                    <section class="card pos-order-preview">
+                        <header class="pos-order-preview__header"><div><span>ĐƠN BÁN TẠI QUẦY</span><h2>Xem trước đơn hàng</h2></div><span class="pos-order-preview__state">Đang tạo</span></header>
+                        @if (XeBanTaiQuay is null)
+                        {
+                            <div class="pos-order-preview__empty"><span aria-hidden="true">＋</span><strong>Chọn xe để bắt đầu</strong><p>Thông tin xe, tồn kho tại chi nhánh và tổng thanh toán sẽ hiện ở đây.</p></div>
+                        }
+                        else
+                        {
+                            <div class="pos-order-product">
+                                @if (!string.IsNullOrWhiteSpace(XeBanTaiQuay.HinhAnh))
+                                {
+                                    <img src="@XeBanTaiQuay.HinhAnh" alt="@XeBanTaiQuay.TenXe" />
+                                }
+                                else
+                                {
+                                    <div class="pos-order-product__placeholder">@LayChuVietTat(XeBanTaiQuay.HangXe)</div>
+                                }
+                                <div><span>@XeBanTaiQuay.HangXe · @XeBanTaiQuay.LoaiXe</span><h3>@XeBanTaiQuay.TenXe</h3><p>@XeBanTaiQuay.GiaBan.ToString("N0") ₫ / xe</p></div>
+                            </div>
+                            <div class="pos-order-preview__lines"><div><span>Chi nhánh</span><strong>@(ChiNhanhBanTaiQuay?.TenChiNhanh ?? "Chưa chọn")</strong></div><div><span>Tồn tại chi nhánh</span><strong>@(TonBanTaiQuay?.ToString() ?? "Đang tải") xe</strong></div><div><span>Số lượng bán</span><strong>@BanHangTaiQuay.SoLuong xe</strong></div><div><span>Khách mua</span><strong>@(string.IsNullOrWhiteSpace(BanHangTaiQuay.NguoiNhan) ? "Chưa nhập tên" : BanHangTaiQuay.NguoiNhan)</strong></div><div><span>Điện thoại</span><strong>@(string.IsNullOrWhiteSpace(BanHangTaiQuay.SoDienThoai) ? "Chưa cung cấp" : BanHangTaiQuay.SoDienThoai)</strong></div><div><span>Thanh toán</span><strong>Tiền mặt</strong></div></div>
+                            <div class="pos-order-preview__total"><span>Tổng thanh toán</span><strong>@TongTienBanTaiQuay.ToString("N0") ₫</strong></div>
+                        }
+                        <p class="pos-order-preview__note">Sau khi xác nhận, đơn sẽ được ghi vào lịch sử, cập nhật tồn kho và ghi nhận thanh toán tiền mặt.</p>
+                    </section>
+                </aside>
             </div>
             break;
         case "khach-hang":
-            <div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-                @foreach (var customer in KhachHangs) { <tr><td>@customer.HoTen</td><td>@customer.Email</td><td>@(string.IsNullOrWhiteSpace(customer.PhoneNumber) ? "Chưa cập nhật" : customer.PhoneNumber)</td><td>@customer.NgayTao.ToLocalTime().ToString("dd/MM/yyyy")</td><td><span class="badge @(customer.DangHoatDong ? "text-bg-success" : "text-bg-secondary")">@(customer.DangHoatDong ? "Hoạt động" : "Đã khóa")</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" @onclick="() => XemKhachHangAsync(customer)">Xem tài khoản</button><button class="btn btn-sm btn-outline-secondary" @onclick="() => DoiTrangThaiNguoiDungAsync(customer)">@((customer.DangHoatDong) ? "Khóa" : "Mở khóa")</button></td></tr> }
-            </tbody></table></div>
+            <section class="admin-customer-page">
+                <header class="admin-customer-intro"><div><span class="admin-page-heading__eyebrow">CHĂM SÓC KHÁCH HÀNG</span><h2>Hồ sơ khách hàng</h2><p>Xem thông tin tài khoản, theo dõi đơn hàng và quản lý trạng thái thành viên.</p></div><span class="admin-customer-intro__count">@KhachHangs.Count thành viên</span></header>
+                <div class="row row-cols-1 row-cols-sm-3 g-3 admin-customer-stats">
+                    <div class="col"><div class="admin-customer-stat"><span>Tổng thành viên</span><strong>@KhachHangs.Count</strong><small>Khách hàng đã đăng ký</small></div></div>
+                    <div class="col"><div class="admin-customer-stat"><span>Đang hoạt động</span><strong>@KhachHangs.Count(x => x.DangHoatDong)</strong><small>Có thể mua sắm và đặt xe</small></div></div>
+                    <div class="col"><div class="admin-customer-stat"><span>Email xác minh</span><strong>@KhachHangs.Count(x => x.EmailConfirmed)</strong><small>Tài khoản đã xác nhận email</small></div></div>
+                </div>
+                <div class="card admin-customer-directory">
+                    <div class="admin-customer-directory__heading"><div><span>DANH BẠ THÀNH VIÊN</span><h3>Khách hàng</h3><p>Chọn một hồ sơ để xem lịch sử mua xe.</p></div><label class="admin-customer-search"><span aria-hidden="true">⌕</span><InputText class="form-control" @bind-Value="TuKhoaKhachHang" @bind-Value:event="oninput" placeholder="Tìm tên, email hoặc số điện thoại" /></label></div>
+                    @if (!KhachHangHienThi.Any())
+                    {
+                        <div class="admin-customer-empty">@(KhachHangs.Count == 0 ? "Chưa có khách hàng trong danh sách." : "Không tìm thấy khách hàng phù hợp.")</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive"><table class="table align-middle admin-customer-table"><thead><tr><th>Khách hàng</th><th>Điện thoại</th><th>Ngày tham gia</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead><tbody>
+                            @foreach (var customer in KhachHangHienThi) { <tr><td><div class="admin-customer-identity"><span class="admin-customer-avatar" aria-hidden="true">@LayChuVietTat(customer.HoTen)</span><span><strong>@customer.HoTen</strong><small>@customer.Email</small></span></div></td><td>@(string.IsNullOrWhiteSpace(customer.PhoneNumber) ? "Chưa cập nhật" : customer.PhoneNumber)</td><td>@customer.NgayTao.ToLocalTime().ToString("dd/MM/yyyy")</td><td><span class="admin-customer-status @(customer.DangHoatDong ? "is-active" : "is-locked")"><i></i>@(customer.DangHoatDong ? "Hoạt động" : "Đã khóa")</span></td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" @onclick="() => XemKhachHangAsync(customer)">Xem hồ sơ</button><button class="btn btn-sm btn-outline-secondary" @onclick="() => DoiTrangThaiNguoiDungAsync(customer)">@((customer.DangHoatDong) ? "Khóa" : "Mở khóa")</button></td></tr> }
+                        </tbody></table></div>
+                    }
+                </div>
+            </section>
             @if (KhachHangDangXem is not null)
             {
                 <section class="card card-body mt-4">
                     <div class="d-flex justify-content-between align-items-start gap-3">
-                        <div><span class="admin-nav-label">HỒ SƠ KHÁCH HÀNG</span><h2 class="h5 mt-1">@KhachHangDangXem.HoTen</h2></div>
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="DongHoSoKhachHang">Đóng</button>
+                        <div class="admin-customer-profile-heading"><span class="admin-customer-avatar" aria-hidden="true">@LayChuVietTat(KhachHangDangXem.HoTen)</span><div><span class="admin-nav-label">HỒ SƠ KHÁCH HÀNG</span><h2 class="h5 mt-1">@KhachHangDangXem.HoTen</h2></div></div>
+                        <div class="d-flex gap-2"><button class="btn btn-sm btn-primary" @onclick="BatDauSuaKhachHang">Chỉnh sửa thông tin</button><button class="btn btn-sm btn-outline-secondary" @onclick="DongHoSoKhachHang">Đóng</button></div>
                     </div>
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-3"><span class="text-secondary small">Email</span><div>@KhachHangDangXem.Email</div></div>
-                        <div class="col-md-3"><span class="text-secondary small">Điện thoại</span><div>@(KhachHangDangXem.PhoneNumber ?? "Chưa cập nhật")</div></div>
-                        <div class="col-md-3"><span class="text-secondary small">Tạo tài khoản</span><div>@KhachHangDangXem.NgayTao.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div></div>
-                        <div class="col-md-3"><span class="text-secondary small">Xác minh email</span><div>@(KhachHangDangXem.EmailConfirmed ? "Đã xác minh" : "Chưa xác minh")</div></div>
-                    </div>
+                    @if (DangSuaKhachHang)
+                    {
+                        <EditForm Model="KhachHangForm" OnValidSubmit="LuuThongTinKhachHangAsync" class="admin-customer-edit-form">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary class="text-danger" />
+                            <div class="row g-3">
+                                <div class="col-md-4"><label class="form-label">Họ và tên</label><InputText class="form-control" @bind-Value="KhachHangForm.HoTen" /><ValidationMessage For="() => KhachHangForm.HoTen" /></div>
+                                <div class="col-md-4"><label class="form-label">Email đăng nhập</label><InputText class="form-control" type="email" @bind-Value="KhachHangForm.Email" /><ValidationMessage For="() => KhachHangForm.Email" /></div>
+                                <div class="col-md-4"><label class="form-label">Số điện thoại</label><InputText class="form-control" @bind-Value="KhachHangForm.SoDienThoai" /><ValidationMessage For="() => KhachHangForm.SoDienThoai" /></div>
+                            </div>
+                            <div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Lưu thay đổi</button><button class="btn btn-outline-secondary" type="button" @onclick="HuySuaKhachHang">Hủy</button></div>
+                        </EditForm>
+                    }
+                    else
+                    {
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3"><span class="text-secondary small">Email</span><div>@KhachHangDangXem.Email</div></div>
+                            <div class="col-md-3"><span class="text-secondary small">Điện thoại</span><div>@(KhachHangDangXem.PhoneNumber ?? "Chưa cập nhật")</div></div>
+                            <div class="col-md-3"><span class="text-secondary small">Tạo tài khoản</span><div>@KhachHangDangXem.NgayTao.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div></div>
+                            <div class="col-md-3"><span class="text-secondary small">Xác minh email</span><div>@(KhachHangDangXem.EmailConfirmed ? "Đã xác minh" : "Chưa xác minh")</div></div>
+                        </div>
+                    }
                     <h3 class="h6">Lịch sử đặt hàng (@DonHangKhachDangXem.Count)</h3>
                     @if (DonHangKhachDangXem.Count == 0)
                     {
@@ -192,7 +298,7 @@ else
                         <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Sản phẩm</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody>
                             @foreach (var order in DonHangKhachDangXem)
                             {
-                                <tr><td>@order.MaDonHang</td><td>@order.NgayTao.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@string.Join(", ", order.ChiTiet.Select(item => $"{item.TenXe} × {item.SoLuong}"))</td><td>@order.TongTien.ToString("N0") ₫</td><td>@order.TrangThai</td></tr>
+                                <tr><td>@order.MaDonHang</td><td>@order.NgayTao.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@string.Join(", ", order.ChiTiet.Select(item => $"{item.TenXe}{(string.IsNullOrWhiteSpace(item.MauSac) ? string.Empty : $" · {item.MauSac}")} × {item.SoLuong}"))</td><td>@order.TongTien.ToString("N0") ₫</td><td>@order.TrangThai</td></tr>
                             }
                         </tbody></table></div>
                     }
@@ -248,6 +354,7 @@ else
             </EditForm></div><div class="col-lg-8"><div class="table-responsive"><table class="table"><thead><tr><th>Tiêu đề</th><th>Loại</th><th>Trạng thái</th><th></th></tr></thead><tbody>@foreach (var article in BaiViets) { <tr><td>@article.TieuDe</td><td>@article.Loai</td><td>@(article.DaXuatBan ? "Đã đăng" : "Bản nháp")</td><td><button class="btn btn-sm btn-outline-secondary" @onclick="() => DoiTrangThaiBaiVietAsync(article)">@(article.DaXuatBan ? "Ẩn" : "Đăng")</button></td></tr> }</tbody></table></div></div></div>
             break;
         case "bao-cao":
+            <div class="admin-report-heading"><div><span class="admin-page-heading__eyebrow">TỔNG HỢP KINH DOANH</span><h2>Báo cáo cửa hàng</h2><p>Tải bảng doanh thu và hiệu quả bán xe để lưu trữ hoặc mở bằng Excel.</p></div><a class="btn btn-primary" href="data:text/csv;base64,@CsvBaoCaoBase64" download="@TenTepBaoCao">Xuất báo cáo CSV <span aria-hidden="true">↓</span></a></div>
             <section class="row g-3">
                 <div class="col-md-4"><div class="stat-card"><span>Doanh thu đơn hoàn tất</span><strong>@(ThongKe?.DoanhThu.ToString("N0") ?? "0") ₫</strong></div></div>
                 <div class="col-md-4"><div class="stat-card"><span>Đơn hàng</span><strong>@DonHangs.Count</strong></div></div>
@@ -267,14 +374,14 @@ else
             </tbody></table></div>
             break;
         case "chi-nhanh":
-            <div class="row g-4"><section class="col-lg-4"><EditForm Model="ChiNhanhForm" OnValidSubmit="ThemChiNhanhAsync" class="card card-body">
-                <DataAnnotationsValidator /><h2 class="h5">Thêm chi nhánh</h2>
+            <div class="row g-4"><section class="col-lg-4"><EditForm Model="ChiNhanhForm" OnValidSubmit="LuuChiNhanhAsync" class="card card-body admin-branch-form">
+                <DataAnnotationsValidator /><h2 class="h5">@(ChiNhanhForm.Id == 0 ? "Thêm chi nhánh" : $"Sửa {ChiNhanhForm.TenChiNhanh}")</h2>
                 <label class="form-label">Mã chi nhánh</label><InputText class="form-control mb-2" @bind-Value="ChiNhanhForm.MaChiNhanh" />
                 <label class="form-label">Tên</label><InputText class="form-control mb-2" @bind-Value="ChiNhanhForm.TenChiNhanh" />
                 <label class="form-label">Địa chỉ</label><InputText class="form-control mb-2" @bind-Value="ChiNhanhForm.DiaChi" />
                 <label class="form-label">Điện thoại</label><InputText class="form-control mb-3" @bind-Value="ChiNhanhForm.SoDienThoai" />
-                <button class="btn btn-primary">Lưu chi nhánh</button>
-            </EditForm></section><section class="col-lg-8"><div class="table-responsive"><table class="table"><thead><tr><th>Mã</th><th>Chi nhánh</th><th>Địa chỉ</th><th>Điện thoại</th><th>Trạng thái</th></tr></thead><tbody>@foreach (var branch in ChiNhanhs) { <tr><td>@branch.MaChiNhanh</td><td>@branch.TenChiNhanh</td><td>@branch.DiaChi</td><td>@branch.SoDienThoai</td><td>@(branch.DangHoatDong ? "Hoạt động" : "Đã đóng")</td></tr> }</tbody></table></div></section></div>
+                <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">@(ChiNhanhForm.Id == 0 ? "Thêm chi nhánh" : "Lưu thay đổi")</button>@if (ChiNhanhForm.Id != 0) { <button class="btn btn-outline-secondary" type="button" @onclick="DatLaiChiNhanh">Hủy sửa</button> }</div>
+            </EditForm></section><section class="col-lg-8"><div class="table-responsive card admin-branch-table"><table class="table align-middle mb-0"><thead><tr><th>Mã</th><th>Chi nhánh</th><th>Địa chỉ</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr></thead><tbody>@foreach (var branch in ChiNhanhs) { <tr><td>@branch.MaChiNhanh</td><td><strong>@branch.TenChiNhanh</strong></td><td>@branch.DiaChi</td><td>@branch.SoDienThoai</td><td><span class="admin-customer-status @(branch.DangHoatDong ? "is-active" : "is-locked")"><i></i>@(branch.DangHoatDong ? "Hoạt động" : "Đã đóng")</span></td><td><button class="btn btn-sm btn-outline-primary" @onclick="() => ChonChiNhanh(branch)">Sửa</button></td></tr> }</tbody></table></div></section></div>
             break;
         case "thong-bao":
             <EditForm Model="ThongBaoForm" OnValidSubmit="GuiThongBaoAsync" class="card card-body border-0 shadow-sm mb-4">
@@ -301,6 +408,17 @@ else
         default:
             <div class="alert alert-warning">Phân hệ không tồn tại. Hãy chọn một mục trong menu quản trị.</div>
             break;
+    }
+    @if (HoaDonDangIn is not null)
+    {
+        <article class="admin-print-invoice">
+            <header class="admin-print-invoice__header"><div class="admin-print-invoice__brand"><span>M</span><div><strong>MOTOHUB</strong><small>RIDE BEYOND</small></div></div><div class="admin-print-invoice__title"><span>HÓA ĐƠN BÁN HÀNG</span><h1>@HoaDonDangIn.MaDonHang</h1></div></header>
+            <div class="admin-print-invoice__meta"><div><span>Ngày lập</span><strong>@HoaDonDangIn.NgayTao.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong></div><div><span>Trạng thái</span><strong>@HoaDonDangIn.TrangThai</strong></div><div><span>Thanh toán</span><strong>@(HoaDonThanhToan?.TrangThai == "DaThuTien" ? "Đã thanh toán" : "Chưa thanh toán") · @HoaDonDangIn.PhuongThucThanhToan</strong></div></div>
+            <section class="admin-print-invoice__parties"><div><span>ĐƠN VỊ BÁN HÀNG</span><strong>@(ChiNhanhHoaDon?.TenChiNhanh ?? "MotoHub")</strong><p>@(ChiNhanhHoaDon?.DiaChi ?? "Hệ thống MotoHub")</p><p>@ChiNhanhHoaDon?.SoDienThoai</p></div><div><span>KHÁCH HÀNG</span><strong>@HoaDonDangIn.NguoiNhan</strong><p>@HoaDonDangIn.SoDienThoaiNhan</p><p>@HoaDonDangIn.DiaChiNhan</p></div></section>
+            <table class="admin-print-invoice__items"><thead><tr><th>STT</th><th>Sản phẩm</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead><tbody>@for (var index = 0; index < HoaDonDangIn.ChiTiet.Count; index++) { var item = HoaDonDangIn.ChiTiet[index]; <tr><td>@(index + 1)</td><td><strong>@item.TenXe</strong>@if (!string.IsNullOrWhiteSpace(item.MauSac)) { <small>Màu: @item.MauSac</small> }</td><td class="text-end">@item.SoLuong</td><td class="text-end">@item.DonGia.ToString("N0") ₫</td><td class="text-end">@((item.SoLuong * item.DonGia).ToString("N0")) ₫</td></tr> }</tbody></table>
+            <section class="admin-print-invoice__totals"><div><span>Tạm tính</span><strong>@HoaDonDangIn.TamTinh.ToString("N0") ₫</strong></div>@if (HoaDonDangIn.GiamGia > 0) { <div><span>Giảm giá</span><strong>-@HoaDonDangIn.GiamGia.ToString("N0") ₫</strong></div> }<div class="admin-print-invoice__grand-total"><span>Tổng thanh toán</span><strong>@HoaDonDangIn.TongTien.ToString("N0") ₫</strong></div></section>
+            <footer class="admin-print-invoice__footer"><p>Cảm ơn quý khách đã lựa chọn MotoHub.</p><div><span>Khách hàng</span><span>Nhân viên bán hàng</span></div></footer>
+        </article>
     }
 }
 
@@ -358,8 +476,20 @@ else
     private DashboardThongKe? ThongKe { get; set; }
     private List<XeMayModel> DanhSachXe { get; set; } = [];
     private List<DonHangEntity> DonHangs { get; set; } = [];
+    private DonHangEntity? HoaDonDangIn { get; set; }
+    private ChiNhanh? ChiNhanhHoaDon { get; set; }
+    private GiaoDichThanhToan? HoaDonThanhToan { get; set; }
+    private bool ChoInHoaDon { get; set; }
     private List<AppUser> KhachHangs { get; set; } = [];
+    private string TuKhoaKhachHang { get; set; } = string.Empty;
+    private IEnumerable<AppUser> KhachHangHienThi => string.IsNullOrWhiteSpace(TuKhoaKhachHang)
+        ? KhachHangs
+        : KhachHangs.Where(customer => customer.HoTen.Contains(TuKhoaKhachHang, StringComparison.OrdinalIgnoreCase)
+            || (customer.Email?.Contains(TuKhoaKhachHang, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (customer.PhoneNumber?.Contains(TuKhoaKhachHang, StringComparison.OrdinalIgnoreCase) ?? false));
     private AppUser? KhachHangDangXem { get; set; }
+    private bool DangSuaKhachHang { get; set; }
+    private CustomerEditForm KhachHangForm { get; set; } = new();
     private List<DonHangEntity> DonHangKhachDangXem { get; set; } = [];
     private List<AppUser> NhanSu { get; set; } = [];
     private List<IdentityRole<int>> VaiTros { get; set; } = [];
@@ -377,11 +507,42 @@ else
     private List<NhatKyHeThong> NhatKys { get; set; } = [];
     private List<CauHinhCuaHang> CauHinhs { get; set; } = [];
     private List<(string TenXe, int SoLuong, decimal DoanhThu)> BaoCaoSanPhams { get; set; } = [];
+    private string TenTepBaoCao => $"MotoHub_BaoCao_{DateTime.Now:yyyyMMdd_HHmm}.csv";
+    private string CsvBaoCaoBase64
+    {
+        get
+        {
+            var rows = new List<string>
+            {
+                CsvDong("BÁO CÁO KINH DOANH MOTOHUB"),
+                CsvDong("Thời gian xuất", DateTime.Now.ToString("dd/MM/yyyy HH:mm")),
+                CsvDong("Doanh thu đơn hoàn tất", (ThongKe?.DoanhThu ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture), "VND"),
+                CsvDong("Tổng số đơn hàng", DonHangs.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                CsvDong("Xe đang kinh doanh", DanhSachXe.Count(x => x.DangKinhDoanh).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                string.Empty,
+                CsvDong("SẢN PHẨM ĐÃ BÁN"),
+                CsvDong("Tên xe", "Số lượng bán", "Doanh thu (VND)")
+            };
+            rows.AddRange(BaoCaoSanPhams.Select(sales => CsvDong(
+                sales.TenXe,
+                sales.SoLuong.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                sales.DoanhThu.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+            var csv = string.Join("\r\n", rows);
+            var bytes = System.Text.Encoding.UTF8.GetPreamble()
+                .Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
+            return Convert.ToBase64String(bytes);
+        }
+    }
     private List<(DateTime NgayTao, string TenXe, string TenChiNhanh, string LoaiGiaoDich, int SoLuongThayDoi, string GhiChu)> BienDongKhos { get; set; } = [];
     private ProductForm XeForm { get; set; } = new();
     private InventoryForm DieuChinhKho { get; set; } = new();
+    private int? TonDieuChinhChiNhanh { get; set; }
     private TransferForm ChuyenKhoForm { get; set; } = new();
     private PosForm BanHangTaiQuay { get; set; } = new();
+    private int? TonBanTaiQuay { get; set; }
+    private XeMayModel? XeBanTaiQuay => DanhSachXe.FirstOrDefault(xe => xe.Id == BanHangTaiQuay.XeMayId);
+    private ChiNhanh? ChiNhanhBanTaiQuay => ChiNhanhs.FirstOrDefault(branch => branch.Id == BanHangTaiQuay.ChiNhanhId);
+    private decimal TongTienBanTaiQuay => (XeBanTaiQuay?.GiaBan ?? 0) * BanHangTaiQuay.SoLuong;
     private SupplierForm NhaCungCapForm { get; set; } = new();
     private PromotionForm KhuyenMaiForm { get; set; } = new();
     private ArticleForm BaiVietForm { get; set; } = new();
@@ -442,6 +603,15 @@ else
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!ChoInHoaDon) return;
+        ChoInHoaDon = false;
+        await JS.InvokeVoidAsync("window.print");
+        HoaDonDangIn = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
     private async Task TaiDuLieuAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
@@ -480,7 +650,6 @@ else
                 DonHangs = await DichVuQuanTri.LayDonHangAsync(ToanHeThong ? null : ChiNhanhDuocCap);
                 if (ModuleHienTai == "ban-hang")
                 {
-                    await LoadCustomersAsync();
                     DanhSachXe = await LayXeTheoPhamViKhoAsync(db);
                     ChiNhanhs = await LayChiNhanhTrongPhamViAsync(db);
                 }
@@ -552,7 +721,8 @@ else
                         .Where(user => user.ChiNhanhId.HasValue && ChiNhanhDuocCap.Contains(user.ChiNhanhId.Value))
                         .Select(user => user.Id)
                         .Union(db.DonHangs.Where(order => ChiNhanhDuocCap.Contains(order.ChiNhanhId ?? 0))
-                            .Select(order => order.NguoiDungId));
+                            .Where(order => order.NguoiDungId.HasValue)
+                            .Select(order => order.NguoiDungId!.Value));
                     tickets = tickets.Where(ticket => ticket.NguoiDungId.HasValue
                         && scopedCustomerIds.Contains(ticket.NguoiDungId.Value));
                 }
@@ -609,6 +779,20 @@ else
         }
     }
 
+    private static string LayChuVietTat(string? hoTen)
+    {
+        var words = (hoTen ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return "KH";
+        if (words.Length == 1) return words[0][..Math.Min(2, words[0].Length)].ToUpperInvariant();
+        return string.Concat(char.ToUpperInvariant(words[0][0]), char.ToUpperInvariant(words[^1][0]));
+    }
+
+    private static string CsvDong(params string[] values) => string.Join(",", values.Select(value =>
+    {
+        var safeValue = value.Length > 0 && value[0] is '=' or '+' or '-' or '@' ? $"'{value}" : value;
+        return $"\"{safeValue.Replace("\"", "\"\"")}\"";
+    }));
+
     private async Task LoadCustomersAsync()
     {
         var users = (await UserManager.GetUsersInRoleAsync("User")).ToList();
@@ -657,15 +841,19 @@ else
 
     private RenderFragment RenderOrders(IReadOnlyList<DonHangEntity> orders) => @<div class="table-responsive">
         <table class="table table-striped align-middle">
-            <thead><tr><th>Mã đơn</th><th>Ngày tạo</th><th>Khách</th><th>Tổng tiền</th><th>Thanh toán</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+            <thead><tr><th>Mã đơn</th><th>Ngày tạo</th><th>Khách</th><th>Tổng tiền</th><th>Thanh toán</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>
                 @foreach (var order in orders)
                 {
                     <tr>
-                        <td>@order.MaDonHang<small class="d-block text-secondary">@string.Join(", ", order.ChiTiet.Select(x => $"{x.TenXe} × {x.SoLuong}"))</small></td>
+                                <td>@order.MaDonHang<small class="d-block text-secondary">@string.Join(", ", order.ChiTiet.Select(x => $"{x.TenXe}{(string.IsNullOrWhiteSpace(x.MauSac) ? string.Empty : $" · {x.MauSac}")} × {x.SoLuong}"))</small></td>
                         <td>@order.NgayTao.ToLocalTime().ToString("g")</td><td>@order.NguoiNhan</td><td>@order.TongTien.ToString("N0") ₫</td>
                         <td>@order.PhuongThucThanhToan</td><td><span class="badge text-bg-light">@order.TrangThai</span></td>
                         <td>
+                            @if (ModuleHienTai == "don-hang")
+                            {
+                                <button class="btn btn-sm btn-outline-secondary mb-1" @onclick="() => InHoaDonAsync(order)">In hóa đơn</button>
+                            }
                             @if (order.TrangThai is not ("DaHuy" or "HoanThanh"))
                             {
                                 <select class="form-select form-select-sm mb-1" @bind="TrangThaiMoi" aria-label="Trạng thái mới">
@@ -697,6 +885,7 @@ else
             product.TenXe = XeForm.TenXe;
             product.HangXe = XeForm.HangXe;
             product.LoaiXe = XeForm.LoaiXe;
+            product.MauSac = XeForm.MauSac;
             product.GiaNiemYet = XeForm.GiaNiemYet;
             product.GiaBan = XeForm.GiaBan;
             product.HinhAnh = XeForm.HinhAnh;
@@ -714,6 +903,7 @@ else
     {
         Id = xe.Id, MaXe = xe.MaXe, TenXe = xe.TenXe, HangXe = xe.HangXe,
         LoaiXe = xe.LoaiXe, GiaNiemYet = xe.GiaNiemYet, GiaBan = xe.GiaBan,
+        MauSac = xe.MauSac,
         SoLuong = xe.SoLuong, HinhAnh = xe.HinhAnh, MoTa = xe.MoTa,
         DangKinhDoanh = xe.DangKinhDoanh
     };
@@ -745,6 +935,8 @@ else
         await ThucHienAsync("inventory.manage", async () =>
         {
             if (NguoiDung is null) throw new InvalidOperationException("Không xác định được người thao tác.");
+            if (DieuChinhKho.SoLuong < 0 && Math.Abs((long)DieuChinhKho.SoLuong) > (TonDieuChinhChiNhanh ?? 0))
+                throw new InvalidOperationException($"Chi nhánh hiện chỉ còn {TonDieuChinhChiNhanh ?? 0} xe, không thể xuất {Math.Abs((long)DieuChinhKho.SoLuong)} xe.");
             KiemTraPhamViChiNhanh(DieuChinhKho.ChiNhanhId);
             await XeMayService.DieuChinhKhoAsync(
                 DieuChinhKho.XeMayId, DieuChinhKho.ChiNhanhId,
@@ -754,6 +946,18 @@ else
             DieuChinhKho = new InventoryForm();
             await TaiDuLieuAsync();
         });
+    }
+
+    private async Task CapNhatTonDieuChinhAsync()
+    {
+        TonDieuChinhChiNhanh = null;
+        if (DieuChinhKho.XeMayId <= 0 || DieuChinhKho.ChiNhanhId <= 0) return;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        TonDieuChinhChiNhanh = await db.TonKhoChiNhanhs.AsNoTracking()
+            .Where(stock => stock.XeMayId == DieuChinhKho.XeMayId && stock.ChiNhanhId == DieuChinhKho.ChiNhanhId)
+            .Select(stock => (int?)stock.SoLuong)
+            .SingleOrDefaultAsync() ?? 0;
     }
 
     private async Task ChuyenKhoAsync()
@@ -802,29 +1006,43 @@ else
         });
     }
 
+    private async Task InHoaDonAsync(DonHangEntity order)
+    {
+        await ThucHienAsync("orders.view", async () =>
+        {
+            await KiemTraPhamViDonHangAsync(order.Id);
+            await using var db = await DbFactory.CreateDbContextAsync();
+            HoaDonDangIn = await db.DonHangs.AsNoTracking()
+                .Include(item => item.ChiTiet)
+                .SingleOrDefaultAsync(item => item.Id == order.Id)
+                ?? throw new InvalidOperationException("Không tìm thấy đơn hàng cần in.");
+            ChiNhanhHoaDon = HoaDonDangIn.ChiNhanhId is int branchId
+                ? await db.ChiNhanhs.AsNoTracking().SingleOrDefaultAsync(branch => branch.Id == branchId)
+                : null;
+            HoaDonThanhToan = await db.GiaoDichThanhToans.AsNoTracking()
+                .Where(payment => payment.DonHangId == order.Id)
+                .OrderByDescending(payment => payment.NgayTao)
+                .FirstOrDefaultAsync();
+            ChoInHoaDon = true;
+        });
+    }
+
     private async Task TaoDonTaiQuayAsync()
     {
         await ThucHienAsync("orders.manage", async () =>
         {
-            if (BanHangTaiQuay.KhachHangId <= 0 || BanHangTaiQuay.XeMayId <= 0 || BanHangTaiQuay.SoLuong <= 0)
-                throw new InvalidOperationException("Hãy chọn khách hàng, xe và số lượng hợp lệ.");
+            if (string.IsNullOrWhiteSpace(BanHangTaiQuay.NguoiNhan) || BanHangTaiQuay.XeMayId <= 0 || BanHangTaiQuay.SoLuong <= 0)
+                throw new InvalidOperationException("Hãy nhập tên khách hàng, chọn xe và số lượng hợp lệ.");
 
             await using var db = await DbFactory.CreateDbContextAsync();
             await using var transaction = await db.Database.BeginTransactionAsync();
             var product = await db.XeMays.SingleOrDefaultAsync(x => x.Id == BanHangTaiQuay.XeMayId && x.DangKinhDoanh)
                 ?? throw new InvalidOperationException("Không tìm thấy xe cần bán.");
             if (product.SoLuong < BanHangTaiQuay.SoLuong) throw new InvalidOperationException("Tồn kho không đủ.");
-            var customer = await db.Users.SingleOrDefaultAsync(x => x.Id == BanHangTaiQuay.KhachHangId && x.DangHoatDong)
-                ?? throw new InvalidOperationException("Không tìm thấy khách hàng đang hoạt động.");
             var branchId = BanHangTaiQuay.ChiNhanhId;
             if (branchId <= 0 || !await db.ChiNhanhs.AnyAsync(x => x.Id == branchId && x.DangHoatDong)
                 || !ToanHeThong && !ChiNhanhDuocCap.Contains(branchId))
                 throw new InvalidOperationException("Hãy chọn chi nhánh đang hoạt động trong phạm vi được cấp.");
-            if (!ToanHeThong
-                && !await db.DonHangs.AnyAsync(x => x.NguoiDungId == customer.Id
-                    && ChiNhanhDuocCap.Contains(x.ChiNhanhId ?? 0))
-                && (!customer.ChiNhanhId.HasValue || !ChiNhanhDuocCap.Contains(customer.ChiNhanhId.Value)))
-                throw new InvalidOperationException("Khách hàng không thuộc phạm vi chi nhánh được cấp.");
             var branchStock = await db.TonKhoChiNhanhs.SingleOrDefaultAsync(x =>
                 x.XeMayId == product.Id && x.ChiNhanhId == branchId);
             if (branchStock is null || branchStock.SoLuong < BanHangTaiQuay.SoLuong)
@@ -833,10 +1051,10 @@ else
             var order = new DonHangEntity
             {
                 MaDonHang = $"POS-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..24].ToUpperInvariant(),
-                NguoiDungId = customer.Id, ChiNhanhId = branchId, TrangThai = "HoanThanh",
+                NguoiDungId = null, ChiNhanhId = branchId, TrangThai = "HoanThanh",
                 PhuongThucThanhToan = "TienMat",
-                NguoiNhan = string.IsNullOrWhiteSpace(BanHangTaiQuay.NguoiNhan) ? customer.HoTen : BanHangTaiQuay.NguoiNhan,
-                SoDienThoaiNhan = string.IsNullOrWhiteSpace(BanHangTaiQuay.SoDienThoai) ? customer.PhoneNumber ?? "" : BanHangTaiQuay.SoDienThoai,
+                NguoiNhan = BanHangTaiQuay.NguoiNhan.Trim(),
+                SoDienThoaiNhan = BanHangTaiQuay.SoDienThoai.Trim(),
                 DiaChiNhan = BanHangTaiQuay.DiaChi,
                 TamTinh = product.GiaBan * BanHangTaiQuay.SoLuong,
                 TongTien = product.GiaBan * BanHangTaiQuay.SoLuong,
@@ -853,6 +1071,18 @@ else
             DonHangs = await DichVuQuanTri.LayDonHangAsync(ToanHeThong ? null : ChiNhanhDuocCap);
             DanhSachXe = await XeMayService.LayTatCaXeAsync();
         });
+    }
+
+    private async Task CapNhatTonBanTaiQuayAsync()
+    {
+        TonBanTaiQuay = null;
+        if (BanHangTaiQuay.XeMayId <= 0 || BanHangTaiQuay.ChiNhanhId <= 0) return;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        TonBanTaiQuay = await db.TonKhoChiNhanhs.AsNoTracking()
+            .Where(stock => stock.XeMayId == BanHangTaiQuay.XeMayId && stock.ChiNhanhId == BanHangTaiQuay.ChiNhanhId)
+            .Select(stock => (int?)stock.SoLuong)
+            .SingleOrDefaultAsync() ?? 0;
     }
 
     private async Task DoiTrangThaiNguoiDungAsync(AppUser user)
@@ -888,10 +1118,51 @@ else
         });
     }
 
+    private void BatDauSuaKhachHang()
+    {
+        if (KhachHangDangXem is null) return;
+        KhachHangForm = new CustomerEditForm
+        {
+            HoTen = KhachHangDangXem.HoTen,
+            Email = KhachHangDangXem.Email ?? string.Empty,
+            SoDienThoai = KhachHangDangXem.PhoneNumber ?? string.Empty
+        };
+        DangSuaKhachHang = true;
+    }
+
+    private void HuySuaKhachHang() => DangSuaKhachHang = false;
+
+    private async Task LuuThongTinKhachHangAsync()
+    {
+        if (KhachHangDangXem is null) return;
+        await ThucHienAsync("customers.manage", async () =>
+        {
+            var customer = await UserManager.FindByIdAsync(KhachHangDangXem.Id.ToString())
+                ?? throw new InvalidOperationException("Không tìm thấy tài khoản khách hàng.");
+            var email = KhachHangForm.Email.Trim();
+            var emailChanged = !string.Equals(customer.Email, email, StringComparison.OrdinalIgnoreCase);
+            customer.HoTen = KhachHangForm.HoTen.Trim();
+            customer.Email = email;
+            customer.UserName = email;
+            customer.PhoneNumber = KhachHangForm.SoDienThoai.Trim();
+            if (emailChanged) customer.EmailConfirmed = false;
+
+            var result = await UserManager.UpdateAsync(customer);
+            if (!result.Succeeded)
+                throw new InvalidOperationException(string.Join("; ", result.Errors.Select(error => error.Description)));
+
+            await GhiNhatKyAsync("CapNhatThongTinKhachHang", customer.Email ?? customer.Id.ToString());
+            KhachHangDangXem = customer;
+            DangSuaKhachHang = false;
+            await LoadCustomersAsync();
+        });
+    }
+
     private void DongHoSoKhachHang()
     {
         KhachHangDangXem = null;
         DonHangKhachDangXem = [];
+        DangSuaKhachHang = false;
     }
 
     private async Task ThemNhaCungCapAsync()
@@ -1048,24 +1319,45 @@ else
         });
     }
 
-    private async Task ThemChiNhanhAsync()
+    private async Task LuuChiNhanhAsync()
     {
         await ThucHienAsync("settings.manage", async () =>
         {
             await using var db = await DbFactory.CreateDbContextAsync();
-            db.ChiNhanhs.Add(new ChiNhanh
+            var code = ChiNhanhForm.MaChiNhanh.Trim().ToUpperInvariant();
+            if (await db.ChiNhanhs.AnyAsync(branch => branch.MaChiNhanh == code && branch.Id != ChiNhanhForm.Id))
+                throw new InvalidOperationException("Mã chi nhánh đã được sử dụng.");
+
+            var isNew = ChiNhanhForm.Id == 0;
+            var branch = isNew
+                ? new ChiNhanh()
+                : await db.ChiNhanhs.SingleOrDefaultAsync(item => item.Id == ChiNhanhForm.Id)
+                    ?? throw new InvalidOperationException("Không tìm thấy chi nhánh cần cập nhật.");
+            branch.MaChiNhanh = code;
+            branch.TenChiNhanh = ChiNhanhForm.TenChiNhanh.Trim();
+            branch.DiaChi = ChiNhanhForm.DiaChi.Trim();
+            branch.SoDienThoai = ChiNhanhForm.SoDienThoai.Trim();
+            if (isNew)
             {
-                MaChiNhanh = ChiNhanhForm.MaChiNhanh.Trim().ToUpperInvariant(),
-                TenChiNhanh = ChiNhanhForm.TenChiNhanh.Trim(),
-                DiaChi = ChiNhanhForm.DiaChi.Trim(),
-                SoDienThoai = ChiNhanhForm.SoDienThoai.Trim()
-            });
+                db.ChiNhanhs.Add(branch);
+            }
             await db.SaveChangesAsync();
-            await GhiNhatKyAsync("ThemChiNhanh", ChiNhanhForm.MaChiNhanh);
+            await GhiNhatKyAsync(isNew ? "ThemChiNhanh" : "CapNhatChiNhanh", code);
             ChiNhanhForm = new BranchForm();
             ChiNhanhs = await db.ChiNhanhs.AsNoTracking().OrderBy(x => x.TenChiNhanh).ToListAsync();
         });
     }
+
+    private void ChonChiNhanh(ChiNhanh branch) => ChiNhanhForm = new BranchForm
+    {
+        Id = branch.Id,
+        MaChiNhanh = branch.MaChiNhanh,
+        TenChiNhanh = branch.TenChiNhanh,
+        DiaChi = branch.DiaChi,
+        SoDienThoai = branch.SoDienThoai
+    };
+
+    private void DatLaiChiNhanh() => ChiNhanhForm = new BranchForm();
 
     private async Task GuiThongBaoAsync()
     {
@@ -1221,6 +1513,7 @@ else
         [Required, StringLength(160)] public string TenXe { get; set; } = string.Empty;
         [Required, StringLength(80)] public string HangXe { get; set; } = string.Empty;
         public string LoaiXe { get; set; } = "Xe so";
+        [StringLength(40)] public string MauSac { get; set; } = string.Empty;
         [Range(typeof(decimal), "0", "999999999999")] public decimal GiaNiemYet { get; set; }
         [Range(typeof(decimal), "0", "999999999999")] public decimal GiaBan { get; set; }
         [Range(0, int.MaxValue)] public int SoLuong { get; set; }
@@ -1248,12 +1541,18 @@ else
     private sealed class PosForm
     {
         [Range(1, int.MaxValue)] public int ChiNhanhId { get; set; }
-        [Range(1, int.MaxValue)] public int KhachHangId { get; set; }
         [Range(1, int.MaxValue)] public int XeMayId { get; set; }
         [Range(1, 100)] public int SoLuong { get; set; } = 1;
-        [StringLength(80)] public string NguoiNhan { get; set; } = string.Empty;
+        [Required, StringLength(80)] public string NguoiNhan { get; set; } = string.Empty;
         [StringLength(32)] public string SoDienThoai { get; set; } = string.Empty;
         [StringLength(320)] public string DiaChi { get; set; } = string.Empty;
+    }
+
+    private sealed class CustomerEditForm
+    {
+        [Required, StringLength(160)] public string HoTen { get; set; } = string.Empty;
+        [Required, EmailAddress, StringLength(320)] public string Email { get; set; } = string.Empty;
+        [StringLength(32)] public string SoDienThoai { get; set; } = string.Empty;
     }
 
     private sealed class SupplierForm
@@ -1289,6 +1588,7 @@ else
 
     private sealed class BranchForm
     {
+        public int Id { get; set; }
         [Required, StringLength(32)] public string MaChiNhanh { get; set; } = string.Empty;
         [Required, StringLength(160)] public string TenChiNhanh { get; set; } = string.Empty;
         [StringLength(320)] public string DiaChi { get; set; } = string.Empty;

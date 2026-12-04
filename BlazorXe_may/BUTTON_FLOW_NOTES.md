@@ -71,13 +71,15 @@ Form lọc/sắp xếp trên chính trang `/san-pham` cũng GET về route này 
 
 ### 4. Giỏ hàng, so sánh và yêu thích
 
-- **Thêm vào giỏ từ trang chủ**: `Trangchu.razor` → `ThemGioHang(id)` → `GioHangService.Them(id)` trong `Features/DonHang/GioHangService.cs`.
-- **Thêm vào giỏ từ chi tiết**: `ChiTietXe.razor` → `ThemVaoGio()` → cùng `GioHangService.Them(id)`.
+- **Thêm vào giỏ từ trang chủ**: chọn màu trên thẻ xe → `ThemGioHang(id, mauSac)` → `GioHangService.ThemVoiMauSac(...)` trong `Features/DonHang/GioHangService.cs`.
+- **Thêm vào giỏ từ chi tiết**: chọn màu ở selector → `ThemVaoGio()`/`MuaNgay()` → `GioHangService.ThemVoiMauSac(...)`; mua ngay sau đó điều hướng `/gio-hang`.
 - **Mua ngay**: `ChiTietXe.razor` → handler thêm xe vào `GioHangService` → điều hướng `/gio-hang`; thao tác mua ngay chưa tạo đơn ở bước này.
-- **Giỏ hàng hiển thị**: `GioHang.razor` đăng ký sự kiện `GioHangService.Changed` → đọc cặp `xeId/số lượng` trong service → lần lượt gọi `XeMayService.LayTheoIdAsync` để lấy tên/giá/tình trạng xe → render dòng giỏ. `CapNhat` đổi số lượng, `Xoa` bỏ xe; service phát `Changed` để component tải lại. Giỏ hiện được giữ trong bộ nhớ của scope Blazor, không phải bảng database.
+- **Giỏ hàng hiển thị**: `GioHang.razor` đăng ký sự kiện `GioHangService.Changed` → đọc xe/số lượng/màu trong service → lần lượt gọi `XeMayService.LayTheoIdAsync` để lấy thông tin xe → render dòng giỏ. `CapNhat` đổi số lượng, selector đổi màu, `Xoa` bỏ xe; service phát `Changed` để component tải lại. Giỏ hiện được giữ trong bộ nhớ của scope Blazor, không phải bảng database.
 - **So sánh**: `ChiTietXe.razor` → `ThemSoSanh` → `SoSanhXeService.Them(id)` (cùng file `GioHangService.cs`) → điều hướng `/so-sanh` → `SoSanhXe.razor` lấy các id và tải thông tin qua `XeMayService`. Danh sách so sánh cũng giữ trong bộ nhớ, giới hạn tối đa 4 xe.
 - **Yêu thích**: `ChiTietXe.razor` → `ThemYeuThichAsync` → lấy user đang đăng nhập qua `AuthenticationStateProvider`/`UserManager` → thêm hoặc cập nhật bản ghi `XeYeuThich` trong `AppDbContext` → `YeuThich.razor` tải các xe đã lưu. Nút bỏ yêu thích ở trang `/yeu-thich` gọi `XoaAsync(id)` và xóa bản ghi tương ứng.
 - **Đánh giá xe**: `EditForm` trong `ChiTietXe.razor` → `GuiDanhGiaAsync` khi form hợp lệ → tạo `DanhGiaXe` trong `AppDbContext` → tải/render lại danh sách đánh giá.
+
+**Chọn màu xe**: selector trên thẻ xe (`Trangchu.razor`) và trang chi tiết (`ChiTietXe.razor`) lấy danh sách từ `MauSacXe.TachDanhSach(xe.MauSac)`. Khi thêm xe, màu đang chọn được ghi vào state `GioHangService`; trang giỏ cho đổi màu và checkout kiểm tra màu còn nằm trong danh sách màu hiện có. `DichVuDonHang.DatHangAsync` lưu màu vào `ChiTietDonHangs.MauSac`, để đơn của khách và hóa đơn quản trị hiển thị đúng lựa chọn. `KhoiTaoDuLieu` bổ sung màu mặc định theo mã mẫu xe cho các bản ghi danh mục cũ còn trống hoặc chỉ có màu đen; màu do quản trị tự cấu hình được giữ lại.
 
 ### 5. Đặt hàng và theo dõi đơn
 
@@ -108,16 +110,20 @@ Nếu người dùng chưa đăng nhập, `ThanhToan.razor` điều hướng t�
 
 ### 7. Luồng trong trang quản trị
 
-`AdminLayout.razor` tạo link `/admin/{Module}` → Router chọn `AdminPanel.razor` → `OnParametersSetAsync()` đọc module và gọi tải dữ liệu → component kiểm tra role/quyền → handler được gọi khi submit form hoặc click. Nhiều thao tác đi qua `ThucHienAsync(requiredPermission, operation)`: hàm này xác minh quyền, chạy operation và đặt thông báo thành công/lỗi; phần đọc lại danh sách hoặc ghi nhật ký thường được gọi cụ thể bên trong operation/handler. Mỗi module vẫn là một vùng giao diện trong cùng `AdminPanel.razor`, không phải mỗi tab là một file/page riêng.
+`AdminLayout.razor` tạo link `/admin/{Module}` → Router chọn `AdminPanel.razor` → `OnParametersSetAsync()` đọc module và gọi tải dữ liệu → component kiểm tra role/quyền → handler được gọi khi submit form hoặc click. Menu được nhóm theo **Điều hành**, **Sản phẩm & kho**, **Bán hàng**, **Khách hàng & dịch vụ**, **Nội dung & chi nhánh**, **Hệ thống & báo cáo**; các link vẫn giữ nguyên route. Nhiều thao tác đi qua `ThucHienAsync(requiredPermission, operation)`: hàm này xác minh quyền, chạy operation và đặt thông báo thành công/lỗi; phần đọc lại danh sách hoặc ghi nhật ký thường được gọi cụ thể bên trong operation/handler. Mỗi module vẫn là một vùng giao diện trong cùng `AdminPanel.razor`, không phải mỗi tab là một file/page riêng.
 
 | Thao tác trong `AdminPanel.razor` | Chuỗi gọi tiếp theo | Đích dữ liệu |
 |---|---|---|
 | Lưu/tạo xe | `EditForm` → `LuuXeAsync` → `XeMayService.ThemXeAsync` hoặc `CapNhatXeAsync` | `XeMays`; thêm/cập nhật tồn theo branch nếu cần |
 | Sửa xe trong bảng | click → `ChonXe(xe)` | Chỉ đổ dữ liệu vào `XeForm`; chưa ghi DB cho tới khi bấm Lưu |
 | Ẩn/mở bán | click → `NgungKinhDoanhAsync`/`MoKinhDoanhAsync` → `XeMayService` | Cập nhật trạng thái xe trong `XeMays` |
-| Điều chỉnh/chuyển kho | form → `CapNhatKhoAsync`/`ChuyenKhoAsync` → `XeMayService` | `TonKhoChiNhanhs`, ghi lịch sử `BienDongKhos` |
-| Tạo đơn tại quầy | form → `TaoDonTaiQuayAsync` | Tạo `DonHangs`, `ChiTietDonHangs`, thanh toán; cập nhật tồn trong `AppDbContext` |
+| Điều chỉnh/chuyển kho | form chọn xe/chi nhánh → `CapNhatKhoAsync`/`ChuyenKhoAsync` → kiểm tra tồn tại chi nhánh → `XeMayService` | Không cho xuất quá số tồn của chi nhánh; cập nhật `TonKhoChiNhanhs`, ghi lịch sử `BienDongKhos` |
+| Bán hàng tại quầy | Chọn chi nhánh/xe, nhập tên khách, số lượng và thông tin nhận → khung xem trước cập nhật theo form → `TaoDonTaiQuayAsync` | Cho khách vãng lai, không cần tài khoản; kiểm tra tồn tổng và tồn chi nhánh, tạo đơn hoàn tất + giao dịch tiền mặt + biến động kho trong transaction |
+| In hóa đơn | nút **In hóa đơn** → `InHoaDonAsync(order)` → nạp đơn, chi tiết, chi nhánh và giao dịch thanh toán → render mẫu hóa đơn → `OnAfterRenderAsync` gọi `window.print()` | Dùng CSS `@media print` chỉ in mẫu hóa đơn; không sửa đơn hay tạo thêm thanh toán |
+| Xuất báo cáo | link tải CSV → `CsvBaoCaoBase64` tạo nội dung UTF-8 BOM và `download` tải file | Báo cáo gồm tổng quan, số đơn, xe đang bán và doanh thu/số lượng từng mẫu; mở được bằng Excel |
+| Biểu đồ tổng quan | `dashboard` lấy `ThongKe.DoanhThuTheoNgay` và `ThongKe.DoanhThuTheoThang` | Hiển thị doanh thu từng ngày trong tháng hiện tại và từng tháng trong năm hiện tại; dữ liệu tổng hợp từ đơn hàng |
 | Khóa/mở user | click → `DoiTrangThaiNguoiDungAsync` | `UserManager` cập nhật `AppUser.DangHoatDong` |
+| Xem/sửa hồ sơ khách hàng | `XemKhachHangAsync` mở hồ sơ; **Chỉnh sửa thông tin** → `BatDauSuaKhachHang`; submit → `LuuThongTinKhachHangAsync` | Cập nhật họ tên, email, điện thoại bằng Identity `UserManager`; đổi email sẽ bỏ trạng thái xác minh email để xác minh lại |
 | Nhà cung cấp/khuyến mãi | form → `ThemNhaCungCapAsync`/`LuuKhuyenMaiAsync`; xóa → `XoaKhuyenMaiAsync` | Các DbSet `NhaCungCaps`/`KhuyenMais` |
 | Cập nhật trạng thái đơn online | click → `CapNhatDonAsync` → `DichVuQuanTri.CapNhatTrangThaiDonHangAsync` | `DonHangs` qua service |
 | Hủy đơn nhân viên | click → `HuyDonNhanVienAsync` → `DichVuDonHang.HuyDonAsync(..., staff: true)` | Trạng thái đơn và hoàn tồn theo transaction |
@@ -125,7 +131,7 @@ Nếu người dùng chưa đăng nhập, `ThanhToan.razor` điều hướng t�
 | Bài viết đăng/ẩn | form hoặc click → `ThemBaiVietAsync`/`DoiTrangThaiBaiVietAsync` | `BaiViets` |
 | Gán role/phạm vi chi nhánh | click → `GanVaiTroAsync`/`GanChiNhanhAsync` → `DichVuQuanTri` hoặc `DichVuPhanQuyen` | Bảng Identity role và `PhamViNguoiDungs` |
 | Quyền checkbox | change → `CapNhatQuyenAsync` → `DichVuPhanQuyen` | `GanQuyenVaiTros` |
-| Chi nhánh/thông báo/cấu hình | form → `ThemChiNhanhAsync`/`GuiThongBaoAsync`/`LuuCauHinhAsync` | `ChiNhanhs`/`ThongBaoNguoiDungs`/`CauHinhCuaHangs` |
+| Chi nhánh/thông báo/cấu hình | chọn **Sửa** gọi `ChonChiNhanh`; form submit gọi `LuuChiNhanhAsync`; thông báo/cấu hình gọi `GuiThongBaoAsync`/`LuuCauHinhAsync` | Thêm hoặc cập nhật mã, tên, địa chỉ, điện thoại trong `ChiNhanhs`; kiểm tra mã trùng, ghi nhật ký; các luồng còn lại ghi `ThongBaoNguoiDungs`/`CauHinhCuaHangs` |
 
 ## Tra cứu theo tên file: file nào làm nhiệm vụ gì?
 
@@ -174,7 +180,8 @@ Tên trang thường mô tả nơi người dùng đang đứng; markup của n�
 | `Features/Shared/DichVuPhanQuyen.cs`, `DichVuNhatKy.cs` | Kiểm tra/cấp quyền và ghi nhật ký thao tác. |
 | `Features/Shared/AppDbContext.cs` | EF Core DbContext của nghiệp vụ xe/đơn/admin; ánh xạ entity thành bảng SQL. Các component/service gọi DbContext trực tiếp hoặc qua `IDbContextFactory`. |
 | `Features/Shared/Migrations/*` | Phiên bản schema database do EF Core tạo; không phải nơi viết logic nút. |
-| `Features/Shared/KhoiTaoDuLieu.cs` | Khởi tạo schema/dữ liệu ban đầu, role/quyền và dữ liệu cửa hàng theo mã. |
+| `Features/Shared/KhoiTaoDuLieu.cs` | Khởi tạo schema/dữ liệu ban đầu, role/quyền; ánh xạ ảnh theo mã xe, chọn ảnh catalog thay ảnh mẫu và bổ sung màu mặc định cho dữ liệu xe cũ. `HinhAnhHienThi(xe)` là hàm lấy ảnh dùng trên thẻ xe/trang chi tiết. |
+| `Features/XeMay/MauSacXe.cs` | Tách chuỗi màu xe lưu bằng dấu phẩy/chấm phẩy thành danh sách selector; chứa màu gợi ý theo mã mẫu xe. |
 | `Features/TaiKhoan/AppUser.cs`, `MoHinhNghiepVu.cs`, `Features/XeMay/Models/XeMayModel.cs`, `Data/*.cs`, `Models/*.cs` | Kiểu dữ liệu người dùng/entity/form/view model. Model mô tả dữ liệu; handler/service mới quyết định thao tác. |
 | `appsettings.json`, `appsettings.Development.json` | Cấu hình môi trường và chuỗi kết nối DB. Không đặt logic nút hoặc bí mật thật vào tài liệu. |
 | `BlazorXe_Xemay.csproj` | Khai báo SDK/framework và thư viện NuGet. |
@@ -213,10 +220,11 @@ Ví dụ `Features\DonHang\Pages\GioHang.razor` tương ứng địa chỉ đầ
 | Menu trang chủ, Bộ sưu tập, Ưu đãi, Tạp chí, Showroom, Liên hệ, Giỏ hàng, Đăng nhập, Hồ sơ, Đơn hàng, Yêu thích, Bảo hành, Thông báo | `Components\Layout\UserLayout.razor` | Link `href`/`NavLink` chỉ điều hướng route. Nút menu điện thoại gọi `ToggleMenu`; chọn link gọi `DongMenu`. Đăng xuất submit `/auth/logout` và được xử lý bởi endpoint trong `Program.cs`. |
 | Nút tìm kiếm trên thanh đầu trang | `Components\Layout\UserLayout.razor` | Form GET tới `/san-pham?tuKhoa=...` → `Components\Pages\Trangchu.razor` nhận query → `XeMayService.LayDanhSachXeAsync`. |
 | Nút Tìm xe, bộ lọc hãng/loại và sắp xếp | `Components\Pages\Trangchu.razor` | Submit GET về `/san-pham` → cùng component tải lại danh sách theo query. Đây không phải nút ghi SQL. |
-| Nút Thêm vào giỏ ở thẻ xe trang chủ | `Components\Pages\Trangchu.razor` (markup nút khoảng dòng 169) | `ThemGioHang(xe.Id)` trong cùng file → `GioHangService.Them(id)` tại `Features\DonHang\GioHangService.cs`. Giỏ nằm trong state của service, chưa tạo đơn/ghi bảng đơn hàng. |
+| Chọn màu và Thêm vào giỏ ở thẻ xe trang chủ | `Components\Pages\Trangchu.razor` | Selector giữ màu đang chọn theo `xe.Id`; nút gọi `ThemGioHang(xe.Id, mauSac)` → `GioHangService.ThemVoiMauSac`. Giỏ nằm trong state của service, chưa tạo đơn/ghi bảng đơn hàng. |
 | Link xem xe từ ảnh/tên/thẻ xe trang chủ | `Components\Pages\Trangchu.razor` | Điều hướng `/xe/{id}` → `Features\XeMay\Pages\ChiTietXe.razor` → `XeMayService.LayTheoIdAsync(id)`. |
 | Nút Mua ngay | `Features\XeMay\Pages\ChiTietXe.razor` | `MuaNgay` trong cùng file thêm xe vào `GioHangService`, sau đó điều hướng `/gio-hang`; chưa tạo đơn. |
-| Nút Thêm vào giỏ ở trang chi tiết | `Features\XeMay\Pages\ChiTietXe.razor` | `ThemVaoGio` trong cùng file → `GioHangService.Them(id)` tại `Features\DonHang\GioHangService.cs`. |
+| Nút Thêm vào giỏ ở trang chi tiết | `Features\XeMay\Pages\ChiTietXe.razor` | `ThemVaoGio` trong cùng file → `GioHangService.ThemVoiMauSac(id, MauSacChon)` tại `Features\DonHang\GioHangService.cs`. |
+| Selector màu xe ở trang chi tiết/giỏ hàng | `Features\XeMay\Pages\ChiTietXe.razor`, `Features\DonHang\Pages\GioHang.razor` | `MauSacXe.TachDanhSach` tạo lựa chọn; handler cập nhật màu trong `GioHangService`; checkout kiểm tra màu hợp lệ và lưu `ChiTietDonHang.MauSac`. |
 | Nút So sánh xe | `Features\XeMay\Pages\ChiTietXe.razor` | `ThemSoSanh` → `SoSanhXeService` (cùng file `Features\DonHang\GioHangService.cs`) → điều hướng `/so-sanh`. |
 | Nút Thêm vào danh sách yêu thích | `Features\XeMay\Pages\ChiTietXe.razor` | `ThemYeuThichAsync` trong cùng file → `AppDbContext` lưu yêu thích của tài khoản đã đăng nhập. Nếu chưa đăng nhập, link đăng nhập cũng nằm trong file này. |
 | Nút Gửi đánh giá | `Features\XeMay\Pages\ChiTietXe.razor` | `EditForm OnValidSubmit="GuiDanhGiaAsync"` → handler cùng file → lưu đánh giá qua `AppDbContext`. |
@@ -234,13 +242,19 @@ Ví dụ `Features\DonHang\Pages\GioHang.razor` tương ứng địa chỉ đầ
 | Nút Đóng form hồ sơ/xem thông tin, lưu hồ sơ, đổi mật khẩu, thêm/xóa địa chỉ | `Features\TaiKhoan\Pages\TaiKhoanCuaToi.razor` | Handler nằm trong component; thao tác tài khoản dùng Identity hoặc `DichVuKhachHang`/`AppDbContext`. |
 | Nút Thêm xe, Lưu xe, Làm mới, Sửa, Ẩn, Mở bán trong quản trị sản phẩm | `Features\Admin\Pages\AdminPanel.razor` | `LuuXeAsync` → `XeMayService.ThemXeAsync`/`CapNhatXeAsync`; nút bảng gọi `ChonXe`, `NgungKinhDoanhAsync`, `MoKinhDoanhAsync`. Các thao tác được kiểm tra quyền trong cùng component và ghi `XeMays`/tồn kho qua service. |
 | Nút Ghi nhận biến động kho, Chuyển kho | `Features\Admin\Pages\AdminPanel.razor` | Submit form → `CapNhatKhoAsync`/`ChuyenKhoAsync` → `XeMayService`; cập nhật tồn theo chi nhánh và lịch sử biến động kho. |
-| Nút Tạo đơn tại quầy | `Features\Admin\Pages\AdminPanel.razor` | Submit form → `TaoDonTaiQuayAsync` → tạo đơn/chi tiết/thanh toán và trừ kho qua `AppDbContext`. |
+| Chỉnh số lượng xuất kho | `Features\Admin\Pages\AdminPanel.razor` | Khi chọn xe/chi nhánh, tải tồn chi nhánh; `CapNhatKhoAsync` từ chối số âm lớn hơn tồn, rồi mới ghi biến động. |
+| Tạo đơn tại quầy và xem trước đơn | `Features\Admin\Pages\AdminPanel.razor` | Nhập tên khách vãng lai, chọn xe/chi nhánh; preview cập nhật thông tin xe, tồn, người mua và tổng tiền. Submit → `TaoDonTaiQuayAsync` kiểm tra tồn, transaction tạo đơn + thanh toán tiền mặt + trừ kho. |
+| Nút In hóa đơn trong quản lý đơn | `Features\Admin\Pages\AdminPanel.razor` | `InHoaDonAsync` tải thông tin đơn/chi tiết/chi nhánh/thanh toán, render mẫu và gọi `window.print()`; stylesheet in ẩn giao diện admin, chỉ in hóa đơn. |
+| Nút Xuất báo cáo CSV | `Features\Admin\Pages\AdminPanel.razor` | Download link dùng `CsvBaoCaoBase64`; tạo CSV UTF-8 BOM gồm tổng quan và doanh thu/sản lượng theo sản phẩm. |
+| Biểu đồ doanh thu ngày/tháng | `Features\Admin\Pages\AdminPanel.razor` | Module `/admin/dashboard` render `DoanhThuTheoNgay` của tháng này và `DoanhThuTheoThang` của năm nay từ dữ liệu thống kê. |
 | Nút Xem tài khoản, Khóa/Mở khóa khách hàng | `Features\Admin\Pages\AdminPanel.razor` | `XemKhachHangAsync`/`DoiTrangThaiNguoiDungAsync` → Identity `UserManager`. |
+| Nút Chỉnh sửa thông tin khách hàng | `Features\Admin\Pages\AdminPanel.razor` | `BatDauSuaKhachHang` đổ tên/email/điện thoại vào form; submit `LuuThongTinKhachHangAsync` cập nhật Identity và tải lại danh sách/hồ sơ. |
 | Nút Lưu/Sửa/Hủy sửa/Xóa khuyến mãi | `Features\Admin\Pages\AdminPanel.razor` | `LuuKhuyenMaiAsync`, `SuaKhuyenMai`, `DatLaiKhuyenMai`, `XoaKhuyenMaiAsync` → DbSet khuyến mãi. |
 | Nút Đóng yêu cầu hỗ trợ, Đánh dấu hoàn tất bảo hành | `Features\Admin\Pages\AdminPanel.razor` | `CapNhatHoTroAsync`/`CapNhatBaoHanhAsync` → cập nhật phiếu hỗ trợ/yêu cầu bảo hành trong SQL. |
 | Nút Lưu bài viết, Đăng/Ẩn bài viết | `Features\Admin\Pages\AdminPanel.razor` | `ThemBaiVietAsync`/`DoiTrangThaiBaiVietAsync` → lưu hoặc đổi trạng thái bài viết. |
 | Nút Gán/Thu hồi vai trò, Gán/Thu hồi phạm vi chi nhánh | `Features\Admin\Pages\AdminPanel.razor` | `GanVaiTroAsync`/`GanChiNhanhAsync` → `DichVuQuanTri` hoặc `DichVuPhanQuyen`, cập nhật role/phạm vi người dùng. |
-| Nút Lưu chi nhánh, Gửi thông báo, Lưu cấu hình, Sửa cấu hình | `Features\Admin\Pages\AdminPanel.razor` | `ThemChiNhanhAsync`/`GuiThongBaoAsync`/`LuuCauHinhAsync`/`ChonCauHinh` → các DbSet chi nhánh/thông báo/cấu hình. |
+| Nút Thêm/Sửa chi nhánh | `Features\Admin\Pages\AdminPanel.razor` | **Sửa** → `ChonChiNhanh` nạp dữ liệu vào form; submit `LuuChiNhanhAsync` thêm/cập nhật mã, tên, địa chỉ, điện thoại và kiểm tra mã trùng. |
+| Nút Gửi thông báo, Lưu cấu hình, Sửa cấu hình | `Features\Admin\Pages\AdminPanel.razor` | `GuiThongBaoAsync`/`LuuCauHinhAsync`/`ChonCauHinh` → các DbSet thông báo/cấu hình. |
 | Nút lưu trạng thái đơn và Hủy đơn của nhân viên | `Features\Admin\Pages\AdminPanel.razor` | `CapNhatDonAsync` → `DichVuQuanTri`; `HuyDonNhanVienAsync` → `DichVuDonHang.HuyDonAsync(..., staff: true)`. |
 | Nút Mở bản đồ, gọi điện, mở link báo chí/Red Dot | `Features\KhachHang\Pages\CuaHang.razor` và `Features\KhachHang\Pages\BoSuuTap.razor` | Đây là link ngoài/trình gọi điện, không gọi service lưu dữ liệu của app. |
 

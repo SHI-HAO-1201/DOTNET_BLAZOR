@@ -12,7 +12,11 @@ public sealed record DashboardThongKe(
     int KhachHang,
     int YeuCauBaoHanh,
     decimal DoanhThu,
+    IReadOnlyList<RevenueChartPoint> DoanhThuTheoNgay,
+    IReadOnlyList<RevenueChartPoint> DoanhThuTheoThang,
     IReadOnlyList<DonHangEntity> DonHangMoiNhat);
+
+public sealed record RevenueChartPoint(string Label, decimal Amount, double HeightPercent);
 
 public sealed class DichVuQuanTri(
     IDbContextFactory<AppDbContext> dbFactory,
@@ -30,6 +34,35 @@ public sealed class DichVuQuanTri(
         }
 
         var completedOrders = orders.Where(x => x.TrangThai == "HoanThanh");
+        var nowUtc = DateTime.UtcNow;
+        var vietnamTimeZone = LayMuiGioVietNam();
+        var nowVietnam = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, vietnamTimeZone);
+        var monthStartVietnam = new DateTime(nowVietnam.Year, nowVietnam.Month, 1);
+        var yearStartVietnam = new DateTime(nowVietnam.Year, 1, 1);
+        var monthStartUtc = TimeZoneInfo.ConvertTimeToUtc(monthStartVietnam, vietnamTimeZone);
+        var yearStartUtc = TimeZoneInfo.ConvertTimeToUtc(yearStartVietnam, vietnamTimeZone);
+        var revenueByDay = await completedOrders
+            .Where(x => x.NgayTao >= monthStartUtc && x.NgayTao <= nowUtc)
+            .Select(x => new { x.NgayTao, x.TongTien })
+            .ToListAsync();
+        var revenueByMonth = await completedOrders
+            .Where(x => x.NgayTao >= yearStartUtc && x.NgayTao <= nowUtc)
+            .Select(x => new { x.NgayTao, x.TongTien })
+            .ToListAsync();
+        var dailyAmounts = new decimal[DateTime.DaysInMonth(nowVietnam.Year, nowVietnam.Month)];
+        foreach (var order in revenueByDay)
+        {
+            var orderDate = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.NgayTao, DateTimeKind.Utc), vietnamTimeZone);
+            dailyAmounts[orderDate.Day - 1] += order.TongTien;
+        }
+
+        var monthlyAmounts = new decimal[12];
+        foreach (var order in revenueByMonth)
+        {
+            var orderDate = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.NgayTao, DateTimeKind.Utc), vietnamTimeZone);
+            monthlyAmounts[orderDate.Month - 1] += order.TongTien;
+        }
+
         var customerCount = branchIds is null
             ? await userManager.Users.CountAsync()
             : await orders.Select(x => x.NguoiDungId).Distinct().CountAsync();
@@ -54,8 +87,29 @@ public sealed class DichVuQuanTri(
             customerCount,
             await warrantyRequests.CountAsync(x => x.TrangThai != "HoanThanh"),
             await completedOrders.SumAsync(x => (decimal?)x.TongTien) ?? 0,
+            TaoDiemBieuDo(dailyAmounts, Enumerable.Range(1, dailyAmounts.Length).Select(day => day.ToString()).ToArray()),
+            TaoDiemBieuDo(monthlyAmounts, ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"]),
             await orders.AsNoTracking().Include(x => x.ChiTiet)
                 .OrderByDescending(x => x.NgayTao).Take(10).ToListAsync());
+    }
+
+    private static IReadOnlyList<RevenueChartPoint> TaoDiemBieuDo(decimal[] amounts, string[] labels)
+    {
+        var maximum = amounts.Length == 0 ? 0 : amounts.Max();
+        return amounts.Select((amount, index) => new RevenueChartPoint(
+            labels[index], amount, maximum == 0 ? 0 : (double)(amount / maximum * 100))).ToArray();
+    }
+
+    private static TimeZoneInfo LayMuiGioVietNam()
+    {
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+        }
     }
 
     public async Task<List<DonHangEntity>> LayDonHangAsync(IReadOnlyCollection<int>? branchIds = null)
