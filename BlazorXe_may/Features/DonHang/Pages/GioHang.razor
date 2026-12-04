@@ -1,6 +1,8 @@
 @page "/gio-hang"
 @using BlazorXe_Xemay.Features.XeMay.Models
 @using BlazorXe_Xemay.Features.XeMay.Services
+@using BlazorXe_Xemay.Features.XeMay
+@using BlazorXe_Xemay.Features.Shared
 @inject GioHangService GioHangState
 @inject XeMayService XeMayService
 @implements IDisposable
@@ -23,35 +25,73 @@
 }
 else
 {
-    <div class="row g-4">
+    <div class="cart-intro">
+        <div><span class="cart-eyebrow">GIỎ HÀNG · THÔNG TIN XE</span><h2>Thông tin xe trong giỏ</h2><p>@MatHang.Count mẫu xe đang chờ bạn trên hành trình mới.</p></div>
+        <a href="/san-pham" class="btn btn-outline-dark">← Tiếp tục chọn xe</a>
+    </div>
+    <div class="row g-4 cart-layout">
         <section class="col-lg-8">
             @foreach (var item in MatHang)
             {
-                <article class="card border-0 shadow-sm mb-3">
-                    <div class="card-body d-flex flex-wrap align-items-center gap-3">
-                        <img class="cart-image" src="@(string.IsNullOrWhiteSpace(item.Xe.HinhAnh) ? "https://placehold.co/160x120?text=MotoHub" : item.Xe.HinhAnh)" alt="@item.Xe.TenXe" />
-                        <div class="flex-grow-1">
+                <article class="card border-0 shadow-sm mb-3 cart-item">
+                    <div class="card-body d-flex flex-wrap align-items-center gap-3 cart-item__body">
+                        <img class="cart-image" src="@KhoiTaoDuLieu.HinhAnhHienThi(item.Xe)" alt="@item.Xe.TenXe" />
+                        <div class="flex-grow-1 cart-item__details">
                             <a class="h5 text-decoration-none" href="@($"/xe/{item.Xe.Id}")">@item.Xe.TenXe</a>
-                            <p class="text-secondary mb-1">@item.Xe.HangXe</p>
-                            <strong>@item.Xe.GiaBan.ToString("N0") ₫</strong>
+                            <p class="cart-item__brand">@item.Xe.HangXe <span>·</span> @item.Xe.LoaiXe</p>
+                            <div class="cart-item__badges">
+                                @if (!string.IsNullOrWhiteSpace(item.Xe.MaXe)) { <span>Mã xe @item.Xe.MaXe</span> }
+                                @if (!string.IsNullOrWhiteSpace(item.Xe.PhienBan)) { <span>@item.Xe.PhienBan</span> }
+                                @if (GioHangState.MauSacDaChon.TryGetValue(item.Xe.Id, out var selectedColor)) { <span>Màu: @selectedColor</span> }
+                            </div>
+                            @{ var colors = MauSacXe.TachDanhSach(item.Xe.MauSac); }
+                            @if (colors.Count > 0)
+                            {
+                                <label class="cart-color-picker">
+                                    <span>Màu mong muốn</span>
+                                    <select value="@(GioHangState.MauSacDaChon.GetValueOrDefault(item.Xe.Id, colors[0]))" @onchange="e => ChonMauSac(item.Xe.Id, e)">
+                                        @foreach (var color in colors) { <option value="@color">@color</option> }
+                                    </select>
+                                </label>
+                            }
+                            <div class="cart-item__specs">
+                                <span><small>ĐỘNG CƠ</small><b>@(item.Xe.PhanKho is int cc ? $"{cc} cc" : "Đang cập nhật")</b></span>
+                                <span><small>NĂM SẢN XUẤT</small><b>@(item.Xe.NamSanXuat?.ToString() ?? "Đang cập nhật")</b></span>
+                                <span><small>NHIÊN LIỆU</small><b>@item.Xe.NhienLieu</b></span>
+                                <span><small>BẢO HÀNH</small><b>@item.Xe.BaoHanhThang tháng</b></span>
+                                <span><small>TÌNH TRẠNG</small><b>@(item.Xe.TinhTrang == "Moi" ? "Mới" : item.Xe.TinhTrang)</b></span>
+                                <span><small>CÒN TẠI SHOWROOM</small><b>@item.Xe.SoLuong xe</b></span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(item.Xe.MoTa)) { <p class="cart-item__description">@item.Xe.MoTa</p> }
+                            <div class="cart-item__price"><strong>@item.Xe.GiaBan.ToString("N0") ₫</strong>
+                                @if (item.Xe.GiaNiemYet > item.Xe.GiaBan) { <del>@item.Xe.GiaNiemYet.ToString("N0") ₫</del> }
+                            </div>
+                            <span class="cart-item__subtotal">Tạm tính cho @item.SoLuong xe: <strong>@((item.Xe.GiaBan * item.SoLuong).ToString("N0")) ₫</strong></span>
                         </div>
-                        <div>
-                            <label class="form-label" for="@($"quantity-{item.Xe.Id}")">Số lượng</label>
-                            <input id="@($"quantity-{item.Xe.Id}")" class="form-control" type="number" min="1" max="@item.Xe.SoLuong" value="@item.SoLuong"
-                                   @onchange="e => CapNhat(item.Xe.Id, e)" />
+                        <div class="cart-item__controls">
+                            <div class="cart-item__quantity">
+                                <label class="form-label" for="@($"quantity-{item.Xe.Id}")">Số lượng</label>
+                                <input id="@($"quantity-{item.Xe.Id}")" class="form-control" type="number" min="1" max="@item.Xe.SoLuong" value="@item.SoLuong"
+                                       @onchange="e => CapNhat(item.Xe.Id, e)" />
+                            </div>
+                            <button class="btn btn-outline-danger" @onclick="() => Xoa(item.Xe.Id)">Xóa</button>
                         </div>
-                        <button class="btn btn-outline-danger" @onclick="() => Xoa(item.Xe.Id)">Xóa</button>
                     </div>
                 </article>
             }
         </section>
         <aside class="col-lg-4">
-            <div class="card border-0 shadow-sm p-4">
+            <div class="card border-0 shadow-sm p-4 cart-summary">
+                <span class="cart-eyebrow">ĐƠN HÀNG CỦA BẠN</span>
                 <h2 class="h5">Tạm tính</h2>
+                <div class="cart-summary__line"><span>Số lượng xe</span><strong>@MatHang.Sum(x => x.SoLuong)</strong></div>
+                <div class="cart-summary__line"><span>Tạm tính sản phẩm</span><strong>@TongTien.ToString("N0") ₫</strong></div>
+                <div class="cart-summary__line"><span>Giao xe</span><strong class="cart-summary__included">Tư vấn miễn phí</strong></div>
                 <div class="d-flex justify-content-between mb-3">
-                    <span>Tổng cộng</span>
-                    <strong>@TongTien.ToString("N0") ₫</strong>
+                    <span>Tổng dự kiến</span>
+                    <strong class="cart-summary__total">@TongTien.ToString("N0") ₫</strong>
                 </div>
+                <div class="cart-summary__note"><b>✓ Giá bán chính hãng</b><b>✓ Hỗ trợ tư vấn trước khi nhận xe</b><b>✓ Xác nhận tồn kho trước khi đặt</b></div>
                 <p class="small text-secondary">Thanh toán khi nhận xe (COD). Giá và tồn kho sẽ được kiểm tra khi xác nhận đơn.</p>
                 <AuthorizeView Roles="QuanTriVien,ChuCuaHang,QuanLy,BanHang,Kho,KeToan,BaoHanh,NhanVien">
                     <NotAuthorized Context="nonAdmin">
@@ -61,6 +101,7 @@ else
                         </AuthorizeView>
                     </NotAuthorized>
                 </AuthorizeView>
+                <a class="cart-summary__help" href="/ho-tro">Cần tư vấn trước khi đặt xe? <strong>Liên hệ MotoHub →</strong></a>
             </div>
         </aside>
     </div>
@@ -109,6 +150,11 @@ else
         {
             GioHangState.CapNhatSoLuong(productId, quantity);
         }
+    }
+
+    private void ChonMauSac(int productId, ChangeEventArgs args)
+    {
+        GioHangState.ChonMauSac(productId, args.Value?.ToString());
     }
 
     private void Xoa(int productId) => GioHangState.Xoa(productId);

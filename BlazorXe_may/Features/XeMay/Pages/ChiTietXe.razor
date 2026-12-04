@@ -2,6 +2,8 @@
 @using BlazorXe_Xemay.Features.Shared
 @using BlazorXe_Xemay.Features.TaiKhoan
 @using BlazorXe_Xemay.Features.XeMay.Models
+@using BlazorXe_Xemay.Features.XeMay
+@using BlazorXe_Xemay.Features.Shared
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<AppDbContext> DbFactory
 @inject BlazorXe_Xemay.Features.XeMay.Services.XeMayService XeMayService
@@ -24,20 +26,16 @@ else if (Xe is null)
 }
 else
 {
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a href="/san-pham">Xe máy</a></li>
-            <li class="breadcrumb-item active" aria-current="page">@Xe.TenXe</li>
-        </ol>
-    </nav>
-    <div class="row g-4">
+    <div class="row g-4 product-detail-main">
         <div class="col-lg-6">
+            <div class="product-detail-visual">
             <img class="img-fluid rounded-4 shadow-sm w-100 product-detail-image"
-                 src="@(string.IsNullOrWhiteSpace(Xe.HinhAnh) ? "https://placehold.co/900x650?text=MotoHub" : Xe.HinhAnh)"
+                 src="@KhoiTaoDuLieu.HinhAnhHienThi(Xe)"
                  alt="@Xe.TenXe" />
+            <div class="product-visual-caption"><span>MOTOHUB SELECT</span><strong>Chọn xe đúng chất, bắt đầu hành trình riêng.</strong></div>
+            </div>
         </div>
-        <div class="col-lg-6">
+        <div class="col-lg-6 product-detail-summary">
             <span class="badge text-bg-light">@Xe.HangXe · @Xe.LoaiXe</span>
             <h1 class="display-6 fw-bold mt-3">@Xe.TenXe</h1>
             @if (!string.IsNullOrWhiteSpace(Xe.MaXe))
@@ -57,6 +55,19 @@ else
                 <li class="list-group-item px-0">Bảo hành: @Xe.BaoHanhThang tháng</li>
                 <li class="list-group-item px-0">Có sẵn: @Xe.SoLuong</li>
             </ul>
+            @if (DanhSachMauSac.Count > 0)
+            {
+                <div class="product-color-picker product-color-picker--detail">
+                    <label for="product-color">Màu xe</label>
+                    <select id="product-color" class="form-select" @bind="MauSacChon">
+                        @foreach (var color in DanhSachMauSac)
+                        {
+                            <option value="@color">@color</option>
+                        }
+                    </select>
+                    <span>Đang chọn: <strong>@MauSacChon</strong><small>Màu thực tế sẽ được xác nhận theo tồn kho.</small></span>
+                </div>
+            }
             <AuthorizeView Roles="QuanTriVien,ChuCuaHang,QuanLy,BanHang,Kho,KeToan,BaoHanh,NhanVien">
                 <Authorized>
                     <a class="btn btn-primary btn-lg" href="@($"/admin/san-pham?xeId={Xe.Id}")">Cập nhật thông tin mô tả xe</a>
@@ -86,14 +97,10 @@ else
 
     <AuthorizeView Roles="QuanTriVien,ChuCuaHang,QuanLy,BanHang,Kho,KeToan,BaoHanh,NhanVien">
     <NotAuthorized Context="shopperReviews">
-    <section class="mt-5">
-        <h2 class="h4">Đánh giá sản phẩm</h2>
-        @if (DanhGias.Count == 0)
+    <section class="product-reviews mt-5">
+        @if (DanhGias.Count > 0)
         {
-            <p class="text-secondary">Chưa có đánh giá.</p>
-        }
-        else
-        {
+            <h2 class="h4">Đánh giá sản phẩm</h2>
             @foreach (var review in DanhGias)
             {
                 <article class="card card-body mb-2">
@@ -132,6 +139,8 @@ else
     private DanhGiaXe DanhGia { get; set; } = new();
     private bool DangTai { get; set; } = true;
     private string? ThongBao { get; set; }
+    private string MauSacChon { get; set; } = string.Empty;
+    private IReadOnlyList<string> DanhSachMauSac => Xe is null ? [] : MauSacXe.TachDanhSach(Xe.MauSac);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -140,6 +149,7 @@ else
         Xe = await db.XeMays.AsNoTracking().SingleOrDefaultAsync(x => x.Id == Id && x.DangKinhDoanh);
         if (Xe is not null)
         {
+            MauSacChon = MauSacXe.TachDanhSach(Xe.MauSac).FirstOrDefault() ?? string.Empty;
             DanhGias = await db.DanhGiaXes.AsNoTracking().Where(x => x.XeMayId == Id)
                 .OrderByDescending(x => x.NgayTao).Take(50).ToListAsync();
         }
@@ -149,13 +159,15 @@ else
 
     private void ThemVaoGio()
     {
-        GioHang.Them(Id);
+        if (string.IsNullOrWhiteSpace(MauSacChon)) GioHang.Them(Id);
+        else GioHang.ThemVoiMauSac(Id, MauSacChon);
         ThongBao = "Đã thêm xe vào giỏ hàng.";
     }
 
     private void MuaNgay()
     {
-        GioHang.Them(Id);
+        if (string.IsNullOrWhiteSpace(MauSacChon)) GioHang.Them(Id);
+        else GioHang.ThemVoiMauSac(Id, MauSacChon);
         Navigation.NavigateTo("/gio-hang");
     }
 

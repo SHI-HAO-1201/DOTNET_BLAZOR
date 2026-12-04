@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);BlazorXe_may/obj/build-check/**</DefaultItemExcludesInProjectFolder>
     <DefineConstants Condition="Exists('..\MyMvcApp\Controllers\SharedAdminStore.cs')">$(DefineConstants);HAS_SHARED_ADMIN_STORE</DefineConstants>
   </PropertyGroup>
 

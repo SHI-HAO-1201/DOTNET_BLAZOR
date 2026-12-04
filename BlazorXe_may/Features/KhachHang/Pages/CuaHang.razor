@@ -4,13 +4,28 @@
 
 <PageTitle>Showroom MotoHub</PageTitle>
 
-<section class="content-masthead content-masthead--showroom">
+<section class="content-masthead content-masthead--showroom content-masthead--split">
+    <div class="content-masthead__copy">
     <span class="showroom-eyebrow">MOTOHUB · IN PERSON</span>
     <h1>Chạm vào chiếc xe.<br /><em>Thử một hành trình.</em></h1>
     <p>Đến showroom để xem xe thực tế, trao đổi nhu cầu sử dụng và nhận tư vấn về hồ sơ, bảo dưỡng, chính sách giao nhận.</p>
+    </div>
+    <aside class="content-masthead__aside showroom-masthead__aside">
+        <span class="content-masthead__aside-label">GHÉ THĂM MOTOHUB</span>
+        <strong>08:00 <i>—</i> 20:00</strong>
+        <p>Giờ phục vụ tham khảo mỗi ngày. Chọn điểm bán gần bạn để xem địa chỉ và chỉ đường.</p>
+        <a class="content-masthead__aside-link" href="#danh-sach-chi-nhanh">Xem danh sách showroom <span aria-hidden="true">↘</span></a>
+    </aside>
 </section>
 
-<section class="content-section">
+<section class="showroom-overview" aria-label="Thông tin hệ thống showroom">
+    <div class="showroom-overview__lead"><span class="showroom-eyebrow">GẶP MOTOHUB NGOÀI ĐỜI THỰC</span><strong>@(ChiNhanhs.Count.ToString("00"))</strong><span>điểm bán đang hoạt động</span></div>
+    <div><b>01 / Xem tận mắt</b><p>Quan sát màu sơn, chất liệu và các chi tiết hoàn thiện của mẫu xe.</p></div>
+    <div><b>02 / Chọn theo nhu cầu</b><p>Trao đổi về kiểu di chuyển, ngân sách và những điều bạn ưu tiên.</p></div>
+    <div><b>03 / Hỏi rõ trước khi quyết định</b><p>Tìm hiểu giá bán, tình trạng xe và bước tiếp theo cùng nhân viên.</p></div>
+</section>
+
+<section class="content-section showroom-section" id="danh-sach-chi-nhanh">
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4"><div><span class="showroom-eyebrow">ĐỊA ĐIỂM</span><h2 class="h3 mb-0">Tìm MotoHub gần bạn</h2></div><span class="text-secondary small">Giờ phục vụ tham khảo: 08:00–20:00 hằng ngày</span></div>
     @if (ChiNhanhs.Count == 0)
     {
@@ -34,7 +49,36 @@
     }
 </section>
 
-<section class="branch-services"><span class="showroom-eyebrow">TẠI SHOWROOM</span><div class="branch-services__grid"><div><b>01</b><h3>Xem xe thực tế</h3><p>Đối chiếu màu sắc, tư thế ngồi và các chi tiết hoàn thiện.</p></div><div><b>02</b><h3>Tư vấn chọn xe</h3><p>Trao đổi theo nhu cầu đi lại, ngân sách và kinh nghiệm lái.</p></div><div><b>03</b><h3>Hỗ trợ sau mua</h3><p>Hướng dẫn lịch chăm sóc, bảo dưỡng và gửi yêu cầu bảo hành.</p></div></div></section>
+<section class="showroom-visit">
+    <div class="showroom-visit__intro">
+        <span class="showroom-eyebrow">MỘT LẦN GHÉ, THÊM TỰ TIN</span>
+        <h2>Chuẩn bị nhẹ nhàng.<br /><em>Chọn xe rõ ràng.</em></h2>
+        <p>Không cần phải quyết định ngay. Hãy mang theo những câu hỏi của bạn, xem các lựa chọn và dành thời gian cảm nhận chiếc xe phù hợp.</p>
+        <a class="showroom-cta" href="/san-pham">Xem xe trước khi ghé <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="showroom-visit__steps">
+        <article><span>01</span><div><h3>Chọn mẫu muốn xem</h3><p>Duyệt danh sách xe, ghi lại tên mẫu hoặc mã xe để tiện hỏi tại chi nhánh.</p></div></article>
+        <article><span>02</span><div><h3>Liên hệ xác nhận</h3><p>Gọi trực tiếp showroom để hỏi tình trạng trưng bày và thời gian phục vụ trước khi đi.</p></div></article>
+        <article><span>03</span><div><h3>Trao đổi điều bạn cần</h3><p>Chia sẻ thói quen di chuyển, mức ngân sách và các băn khoăn để được tư vấn sát hơn.</p></div></article>
+        <article><span>04</span><div><h3>Tìm hiểu bước tiếp theo</h3><p>Hỏi rõ giá, giấy tờ, giao nhận và chính sách hậu mãi trước khi đưa ra lựa chọn.</p></div></article>
+    </div>
+</section>
+
+<section class="branch-services showroom-services">
+    <div class="showroom-services__heading"><span class="showroom-eyebrow">TRẢI NGHIỆM TẠI MOTOHUB</span><h2>Thông tin bạn có thể tìm hiểu</h2><p>Đội ngũ showroom hỗ trợ bạn trong quá trình xem xe và sau khi mua.</p></div>
+    <div class="branch-services__grid">
+        <div><b>01 / TRẢI NGHIỆM</b><h3>Xem xe và cảm nhận</h3><p>Quan sát thiết kế, màu sắc, tư thế ngồi và những chi tiết bạn quan tâm.</p></div>
+        <div><b>02 / TƯ VẤN</b><h3>So sánh lựa chọn</h3><p>Đặt các mẫu xe cạnh nhau theo nhu cầu sử dụng và ngân sách dự kiến.</p></div>
+        <div><b>03 / MINH BẠCH</b><h3>Hỏi về giá và hồ sơ</h3><p>Trao đổi các khoản cần biết, giấy tờ và quy trình nhận xe trước khi đặt mua.</p></div>
+        <div><b>04 / ĐỒNG HÀNH</b><h3>Chăm sóc sau mua</h3><p>Tìm hiểu lịch bảo dưỡng, hướng dẫn sử dụng và cách gửi yêu cầu hỗ trợ.</p></div>
+    </div>
+</section>
+
+<section class="showroom-last-call">
+    <div><span class="showroom-eyebrow">BẠN ĐÃ CÓ MẪU XE TRONG ĐẦU?</span><h2>Hẹn một cuộc gặp<br /><em>với chiếc xe tiếp theo.</em></h2></div>
+    <p>Xem các mẫu xe đang kinh doanh, chọn showroom thuận tiện và gọi trước để hỏi thông tin trưng bày.</p>
+    <div class="showroom-last-call__actions"><a class="showroom-cta" href="/san-pham">Khám phá xe <span aria-hidden="true">↗</span></a><a href="/ho-tro">Cần tư vấn? Liên hệ MotoHub <span aria-hidden="true">↗</span></a></div>
+</section>
 
 @code {
     private List<ChiNhanh> ChiNhanhs { get; set; } = [];

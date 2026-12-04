@@ -9,10 +9,18 @@
 @inject ILogger<HoTro> Logger
 
 <PageTitle>Hỗ trợ khách hàng - MotoHub</PageTitle>
-<section class="content-masthead content-masthead--support">
+<section class="content-masthead content-masthead--support content-masthead--split">
+    <div class="content-masthead__copy">
     <span class="showroom-eyebrow">MOTOHUB CARE · LUÔN SẴN SÀNG LẮNG NGHE</span>
     <h1>Đồng hành<br /><em>trước và sau hành trình.</em></h1>
     <p>Gửi câu hỏi về xe, đơn hàng hoặc dịch vụ. Đội ngũ MotoHub sẽ tiếp nhận và phản hồi qua thông tin tài khoản nếu bạn đã đăng nhập.</p>
+    </div>
+    <aside class="content-masthead__aside">
+        <span class="content-masthead__aside-label">BẠN ĐANG CẦN HỖ TRỢ?</span>
+        <div class="support-masthead__topics"><span>01 <b>Tư vấn xe</b></span><span>02 <b>Đơn hàng</b></span><span>03 <b>Bảo hành</b></span></div>
+        <p>Chọn chủ đề phù hợp và gửi nội dung để MotoHub tiếp nhận yêu cầu của bạn.</p>
+        <a class="content-masthead__aside-link" href="#gui-loi-nhan">Gửi lời nhắn <span aria-hidden="true">↘</span></a>
+    </aside>
 </section>
 <section class="support-topics"><div><b>01</b><h2>Tư vấn chọn xe</h2><p>So sánh nhu cầu sử dụng, ngân sách và các dòng xe.</p></div><div><b>02</b><h2>Đơn hàng</h2><p>Hỏi về trạng thái, nhận xe và thanh toán COD.</p></div><div><b>03</b><h2>Bảo hành</h2><p>Gửi mô tả tình trạng để bộ phận kỹ thuật tiếp nhận.</p></div></section>
 <section class="content-section support-content">
@@ -21,7 +29,7 @@
     <details class="support-faq"><summary>Đơn hàng thanh toán như thế nào?</summary><p>Hiện website mô phỏng thanh toán khi nhận xe (COD). Nhân viên sẽ xác nhận thông tin và điểm nhận xe.</p></details>
     <details class="support-faq"><summary>Gửi yêu cầu bảo hành ở đâu?</summary><p>Đăng nhập, mở mục Bảo hành và chọn xe trong danh sách đơn hàng đã hoàn tất để gửi mô tả tình trạng.</p></details>
 </div>
-<div><span class="showroom-eyebrow">GỬI LỜI NHẮN</span><h2 class="h3 mb-3">MotoHub sẽ hỗ trợ bạn</h2>
+<div id="gui-loi-nhan"><span class="showroom-eyebrow">GỬI LỜI NHẮN</span><h2 class="h3 mb-3">MotoHub sẽ hỗ trợ bạn</h2>
 @if (ThongBao is not null)
 {
     <div class="alert @(ThanhCong ? "alert-success" : "alert-danger")">@ThongBao</div>

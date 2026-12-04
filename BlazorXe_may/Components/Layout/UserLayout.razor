@@ -5,7 +5,7 @@
 <div class="page">
     <div class="showroom-announcement">
         <span>THE MOTOHUB COLLECTION</span>
-        <span>Xe chính hãng · Tư vấn tận tâm · Thanh toán khi nhận xe</span>
+        <span>Xe chính hãng · Tư vấn chọn xe · Hỗ trợ đơn hàng &amp; bảo hành · Thanh toán khi nhận xe</span>
         <a href="/he-thong-cua-hang">Tìm showroom <span aria-hidden="true">↗</span></a>
     </div>
     <nav class="navbar navbar-expand-lg navbar-light showroom-navbar px-3 px-lg-4">
@@ -30,10 +30,6 @@
                 </ul>
 
                 <div class="showroom-nav-actions d-flex align-items-center gap-2 gap-lg-3 flex-wrap">
-                    <form action="/san-pham" method="get" class="showroom-nav-search input-group">
-                        <input class="form-control" name="tuKhoa" placeholder="Tìm mẫu xe..." aria-label="Tìm mẫu xe" />
-                        <button class="btn" type="submit" aria-label="Tìm kiếm">⌕</button>
-                    </form>
                     <AuthorizeView Roles="QuanTriVien,ChuCuaHang,QuanLy,BanHang,Kho,KeToan,BaoHanh,NhanVien">
                         <NotAuthorized>
                             <a href="/gio-hang" class="showroom-cart">
@@ -99,6 +95,42 @@
             @Body
         </article>
     </main>
+    <footer class="showroom-footer">
+        <div class="showroom-footer__main">
+            <section class="showroom-footer__brand">
+                <a class="showroom-brand" href="/" aria-label="MotoHub - Trang chủ">
+                    <span class="showroom-brand__mark" aria-hidden="true">M</span>
+                    <span>MOTO<span>HUB</span><small>RIDE BEYOND</small></span>
+                </a>
+                <p>Chọn chiếc xe phù hợp, bắt đầu hành trình theo cách của bạn. MotoHub đồng hành từ lúc tìm hiểu đến khi nhận xe.</p>
+                <a class="showroom-footer__contact" href="/ho-tro">Cần hỗ trợ? Gửi lời nhắn cho MotoHub <span aria-hidden="true">↗</span></a>
+            </section>
+            <nav class="showroom-footer__links" aria-label="Khám phá MotoHub">
+                <h2>Khám phá</h2>
+                <a href="/san-pham">Tất cả xe máy</a>
+                <a href="/bo-suu-tap">Bộ sưu tập</a>
+                <a href="/khuyen-mai">Ưu đãi</a>
+                <a href="/tin-tuc">Tạp chí MotoHub</a>
+            </nav>
+            <nav class="showroom-footer__links" aria-label="Dịch vụ khách hàng">
+                <h2>Dịch vụ khách hàng</h2>
+                <a href="/ho-tro">Liên hệ &amp; hỗ trợ</a>
+                <a href="/he-thong-cua-hang">Hệ thống showroom</a>
+                <a href="/bao-hanh">Bảo hành của tôi</a>
+                <a href="/don-hang">Đơn hàng của tôi</a>
+            </nav>
+            <section class="showroom-footer__promise">
+                <h2>Mua sắm an tâm</h2>
+                <p><span>01</span> Thông tin xe và giá bán rõ ràng</p>
+                <p><span>02</span> Thanh toán khi nhận xe (COD)</p>
+                <p><span>03</span> Hỗ trợ tư vấn và bảo hành</p>
+            </section>
+        </div>
+        <div class="showroom-footer__bottom">
+            <span>© @DateTime.Now.Year MotoHub · Ride Beyond</span>
+            <span>Chọn xe đúng chất. An tâm trên mọi hành trình.</span>
+        </div>
+    </footer>
 </div>
 
 @code {

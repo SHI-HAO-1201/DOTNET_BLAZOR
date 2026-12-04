@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using BlazorXe_Xemay.Features.Shared;
 using BlazorXe_Xemay.Features.TaiKhoan;
+using BlazorXe_Xemay.Features.XeMay;
 using Microsoft.EntityFrameworkCore;
 using DonHangEntity = BlazorXe_Xemay.Features.TaiKhoan.DonHang;
 
@@ -37,6 +38,7 @@ public sealed class DichVuDonHang(IDbContextFactory<AppDbContext> dbFactory)
     public async Task<DonHangEntity> DatHangAsync(
         ClaimsPrincipal principal,
         IReadOnlyDictionary<int, int> gioHang,
+        IReadOnlyDictionary<int, string> mauSacDaChon,
         string nguoiNhan,
         string soDienThoai,
         string diaChi,
@@ -70,6 +72,16 @@ public sealed class DichVuDonHang(IDbContextFactory<AppDbContext> dbFactory)
         if (products.Count != productIds.Count)
         {
             throw new InvalidOperationException("Một hoặc nhiều xe trong giỏ không còn kinh doanh.");
+        }
+
+        foreach (var product in products)
+        {
+            if (mauSacDaChon.TryGetValue(product.Id, out var selectedColor)
+                && !string.IsNullOrWhiteSpace(selectedColor)
+                && !MauSacXe.TachDanhSach(product.MauSac).Contains(selectedColor, StringComparer.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"Màu {selectedColor} của xe {product.TenXe} hiện không khả dụng. Vui lòng chọn lại.");
+            }
         }
 
         foreach (var product in products)
@@ -120,6 +132,7 @@ public sealed class DichVuDonHang(IDbContextFactory<AppDbContext> dbFactory)
             {
                 XeMayId = product.Id,
                 TenXe = product.TenXe,
+                MauSac = mauSacDaChon.GetValueOrDefault(product.Id, string.Empty),
                 DonGia = product.GiaBan,
                 SoLuong = gioHang[product.Id]
             }).ToList()

@@ -4,13 +4,21 @@
 
 <PageTitle>Tạp chí MotoHub</PageTitle>
 
-<section class="content-masthead content-masthead--journal">
+<section class="content-masthead content-masthead--journal content-masthead--split">
+    <div class="content-masthead__copy">
     <span class="showroom-eyebrow">THE MOTOHUB JOURNAL · VOL. 01</span>
     <h1>Chuyện xe,<br /><em>chuyện những cung đường.</em></h1>
     <p>Kinh nghiệm chọn xe, kiến thức chăm sóc và cảm hứng cho hành trình tiếp theo — được biên soạn bởi MotoHub.</p>
+    </div>
+    <aside class="content-masthead__aside">
+        <span class="content-masthead__aside-label">GÓC ĐỌC MOTOHUB</span>
+        <div class="journal-topics"><span>Chọn xe</span><span>Chăm sóc</span><span>Cảm hứng</span></div>
+        <p>Các bài viết mới nhất về xe máy, kinh nghiệm sử dụng và những câu chuyện trên đường.</p>
+        <a class="content-masthead__aside-link" href="#bai-viet-moi">Đến bài viết mới <span aria-hidden="true">↘</span></a>
+    </aside>
 </section>
 
-<section class="content-section">
+<section class="content-section journal-section" id="bai-viet-moi">
     <div class="d-flex justify-content-between align-items-end mb-4"><div><span class="showroom-eyebrow">GÓC ĐỌC CỦA BẠN</span><h2 class="h3 mb-0">Bài viết mới nhất</h2></div><a href="/bo-suu-tap">Đọc câu chuyện bộ sưu tập ↗</a></div>
     @if (BaiViets.Count == 0)
     {
